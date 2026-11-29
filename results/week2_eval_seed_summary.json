@@ -1,0 +1,12 @@
+{
+  "retrieval_items": 40,
+  "classification_items": 5,
+  "by_source_type": {
+    "mitre_attack": 15,
+    "cve": 16,
+    "cwe": 9
+  },
+  "retrieval_method": "excerpt of the document body, title and identifiers removed",
+  "classification_method": "Wazuh rule level mapped to low/medium/high/critical",
+  "file": "results\\week2_eval_seed.jsonl"
+}

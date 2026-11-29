@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-11-29T16:23:02+00:00",
+  "chunk_size": 800,
+  "chunk_overlap": 120,
+  "documents": 4575,
+  "chunks": 7148,
+  "chars": 3776571,
+  "sources": {
+    "attack": {
+      "documents": 1783,
+      "chunks": 3205,
+      "chars": 1569332
+    },
+    "cwe": {
+      "documents": 984,
+      "chunks": 1911,
+      "chars": 953517
+    },
+    "kev": {
+      "documents": 1808,
+      "chunks": 2032,
+      "chars": 975039
+    },
+    "cti": {
+      "documents": 0,
+      "chunks": 0,
+      "note": "no local reports in C:\\Users\\user\\AccioWork\\2026-11-14-18-18-54-191-a87b334b\\Assistant_SOC\\data\\raw\\cti"
+    }
+  },
+  "downloads": {
+    "attack": {
+      "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json",
+      "bytes": 55277605
+    },
+    "cwe": {
+      "url": "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip",
+      "bytes": 2119263
+    },
+    "kev": {
+      "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "bytes": 1903958
+    }
+  },
+  "outputs": {
+    "documents": "data\\processed\\documents.jsonl",
+    "chunks": "data\\processed\\chunks.jsonl"
+  }
+}

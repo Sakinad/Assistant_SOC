@@ -1,0 +1,582 @@
+{
+  "generated_at": "2026-11-29T17:22:02+00:00",
+  "collection": "soc_kb",
+  "vectors": 7148,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "top_k": 5,
+  "filter": null,
+  "queries": 12,
+  "hit_at_1": 5,
+  "hit_at_k": 9,
+  "recall_at_k": 0.75,
+  "mrr": 0.583,
+  "hit_at_k_family": 11,
+  "mrr_family": 0.75,
+  "scoring_note": "exact = the expected id is itself retrieved; family = a child sub-technique (T1110.001 for T1110) also counts as correct",
+  "results": [
+    {
+      "id": "q01",
+      "query": "PowerShell executes a base64 encoded command after a Word document opens",
+      "expected": "T1059.001",
+      "lang": "en",
+      "found": true,
+      "rank": 2,
+      "family_rank": 2,
+      "latency_ms": 22728.6,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1216.002",
+          "source_type": "mitre_attack",
+          "score": 0.7401,
+          "chunk_id": "attack-T1216.002::0002"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1059.001",
+          "source_type": "mitre_attack",
+          "score": 0.74,
+          "chunk_id": "attack-T1059.001::0002"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1027.010",
+          "source_type": "mitre_attack",
+          "score": 0.7376,
+          "chunk_id": "attack-T1027.010::0001"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1059.001",
+          "source_type": "mitre_attack",
+          "score": 0.7227,
+          "chunk_id": "attack-T1059.001::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1070.003",
+          "source_type": "mitre_attack",
+          "score": 0.7046,
+          "chunk_id": "attack-T1070.003::0004"
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "repeated failed SSH authentications from a single IP address",
+      "expected": "T1110",
+      "lang": "en",
+      "found": false,
+      "rank": null,
+      "family_rank": 1,
+      "latency_ms": 34.7,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1110.001",
+          "source_type": "mitre_attack",
+          "score": 0.7319,
+          "chunk_id": "attack-T1110.001::0002"
+        },
+        {
+          "rank": 2,
+          "source_id": "CWE-307",
+          "source_type": "cwe",
+          "score": 0.7113,
+          "chunk_id": "cwe-307::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "CVE-2023-27532",
+          "source_type": "cve",
+          "score": 0.7104,
+          "chunk_id": "cve-CVE-2023-27532::0000"
+        },
+        {
+          "rank": 4,
+          "source_id": "CVE-2025-32433",
+          "source_type": "cve",
+          "score": 0.7052,
+          "chunk_id": "cve-CVE-2025-32433::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "CVE-2026-19868",
+          "source_type": "cve",
+          "score": 0.7042,
+          "chunk_id": "cve-CVE-2026-19868::0000"
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "attacker moves laterally by opening a remote desktop session to another host",
+      "expected": "T1021.001",
+      "lang": "en",
+      "found": true,
+      "rank": 2,
+      "family_rank": 2,
+      "latency_ms": 47.5,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1563.002",
+          "source_type": "mitre_attack",
+          "score": 0.847,
+          "chunk_id": "attack-T1563.002::0000"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1021.001",
+          "source_type": "mitre_attack",
+          "score": 0.7925,
+          "chunk_id": "attack-T1021.001::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1563",
+          "source_type": "mitre_attack",
+          "score": 0.781,
+          "chunk_id": "attack-T1563::0000"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1210",
+          "source_type": "mitre_attack",
+          "score": 0.7678,
+          "chunk_id": "attack-T1210::0003"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1080",
+          "source_type": "mitre_attack",
+          "score": 0.7592,
+          "chunk_id": "attack-T1080::0000"
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "malicious attachment in a phishing email used for initial access",
+      "expected": "T1566.001",
+      "lang": "en",
+      "found": true,
+      "rank": 2,
+      "family_rank": 2,
+      "latency_ms": 35.5,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1204.004",
+          "source_type": "mitre_attack",
+          "score": 0.8159,
+          "chunk_id": "attack-T1204.004::0002"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1566.001",
+          "source_type": "mitre_attack",
+          "score": 0.7958,
+          "chunk_id": "attack-T1566.001::0002"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1598.002",
+          "source_type": "mitre_attack",
+          "score": 0.7843,
+          "chunk_id": "attack-T1598.002::0001"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1566.001",
+          "source_type": "mitre_attack",
+          "score": 0.7786,
+          "chunk_id": "attack-T1566.001::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1566.002",
+          "source_type": "mitre_attack",
+          "score": 0.7737,
+          "chunk_id": "attack-T1566.002::0001"
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "dumping credentials from LSASS process memory",
+      "expected": "T1003.001",
+      "lang": "en",
+      "found": true,
+      "rank": 1,
+      "family_rank": 1,
+      "latency_ms": 34.5,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1003.001",
+          "source_type": "mitre_attack",
+          "score": 0.8131,
+          "chunk_id": "attack-T1003.001::0000"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1003",
+          "source_type": "mitre_attack",
+          "score": 0.7737,
+          "chunk_id": "attack-T1003::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1003.001",
+          "source_type": "mitre_attack",
+          "score": 0.7551,
+          "chunk_id": "attack-T1003.001::0001"
+        },
+        {
+          "rank": 4,
+          "source_id": "S0121",
+          "source_type": "mitre_attack",
+          "score": 0.7451,
+          "chunk_id": "attack-S0121::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1003.004",
+          "source_type": "mitre_attack",
+          "score": 0.7412,
+          "chunk_id": "attack-T1003.004::0000"
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "Kerberoasting service ticket request to crack service account password",
+      "expected": "T1558.003",
+      "lang": "en",
+      "found": true,
+      "rank": 1,
+      "family_rank": 1,
+      "latency_ms": 35.5,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1558.003",
+          "source_type": "mitre_attack",
+          "score": 0.7722,
+          "chunk_id": "attack-T1558.003::0000"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1558.003",
+          "source_type": "mitre_attack",
+          "score": 0.7638,
+          "chunk_id": "attack-T1558.003::0003"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1558.003",
+          "source_type": "mitre_attack",
+          "score": 0.7619,
+          "chunk_id": "attack-T1558.003::0002"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1550.003",
+          "source_type": "mitre_attack",
+          "score": 0.76,
+          "chunk_id": "attack-T1550.003::0002"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1558",
+          "source_type": "mitre_attack",
+          "score": 0.7552,
+          "chunk_id": "attack-T1558::0000"
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "Apache Log4j JNDI lookup remote code execution vulnerability",
+      "expected": "CVE-2021-44228",
+      "lang": "en",
+      "found": true,
+      "rank": 1,
+      "family_rank": 1,
+      "latency_ms": 31.7,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "CVE-2021-44228",
+          "source_type": "cve",
+          "score": 0.8796,
+          "chunk_id": "cve-CVE-2021-44228::0000"
+        },
+        {
+          "rank": 2,
+          "source_id": "CVE-2021-45046",
+          "source_type": "cve",
+          "score": 0.7907,
+          "chunk_id": "cve-CVE-2021-45046::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "CVE-2016-8735",
+          "source_type": "cve",
+          "score": 0.7835,
+          "chunk_id": "cve-CVE-2016-8735::0000"
+        },
+        {
+          "rank": 4,
+          "source_id": "CVE-2013-0422",
+          "source_type": "cve",
+          "score": 0.7703,
+          "chunk_id": "cve-CVE-2013-0422::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "CVE-2017-12617",
+          "source_type": "cve",
+          "score": 0.7624,
+          "chunk_id": "cve-CVE-2017-12617::0000"
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "application stores a hard-coded password in the source code",
+      "expected": "CWE-798",
+      "lang": "en",
+      "found": true,
+      "rank": 2,
+      "family_rank": 2,
+      "latency_ms": 31.8,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "CWE-259",
+          "source_type": "cwe",
+          "score": 0.7852,
+          "chunk_id": "cwe-259::0000"
+        },
+        {
+          "rank": 2,
+          "source_id": "CWE-798",
+          "source_type": "cwe",
+          "score": 0.7796,
+          "chunk_id": "cwe-798::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "CWE-256",
+          "source_type": "cwe",
+          "score": 0.7468,
+          "chunk_id": "cwe-256::0000"
+        },
+        {
+          "rank": 4,
+          "source_id": "CWE-13",
+          "source_type": "cwe",
+          "score": 0.7408,
+          "chunk_id": "cwe-13::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "CWE-260",
+          "source_type": "cwe",
+          "score": 0.7402,
+          "chunk_id": "cwe-260::0000"
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "user input concatenated into a SQL query allowing database injection",
+      "expected": "CWE-89",
+      "lang": "en",
+      "found": true,
+      "rank": 1,
+      "family_rank": 1,
+      "latency_ms": 32.8,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "CWE-89",
+          "source_type": "cwe",
+          "score": 0.7874,
+          "chunk_id": "cwe-89::0008"
+        },
+        {
+          "rank": 2,
+          "source_id": "CWE-89",
+          "source_type": "cwe",
+          "score": 0.776,
+          "chunk_id": "cwe-89::0009"
+        },
+        {
+          "rank": 3,
+          "source_id": "CWE-89",
+          "source_type": "cwe",
+          "score": 0.7702,
+          "chunk_id": "cwe-89::0005"
+        },
+        {
+          "rank": 4,
+          "source_id": "CWE-89",
+          "source_type": "cwe",
+          "score": 0.7626,
+          "chunk_id": "cwe-89::0000"
+        },
+        {
+          "rank": 5,
+          "source_id": "CWE-89",
+          "source_type": "cwe",
+          "score": 0.7552,
+          "chunk_id": "cwe-89::0010"
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "query": "script injected into a web page and executed in the victim browser",
+      "expected": "CWE-79",
+      "lang": "en",
+      "found": false,
+      "rank": null,
+      "family_rank": null,
+      "latency_ms": 33.1,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1189",
+          "source_type": "mitre_attack",
+          "score": 0.7513,
+          "chunk_id": "attack-T1189::0002"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1189",
+          "source_type": "mitre_attack",
+          "score": 0.7478,
+          "chunk_id": "attack-T1189::0004"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1189",
+          "source_type": "mitre_attack",
+          "score": 0.7331,
+          "chunk_id": "attack-T1189::0001"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1608.004",
+          "source_type": "mitre_attack",
+          "score": 0.7317,
+          "chunk_id": "attack-T1608.004::0002"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1608.004",
+          "source_type": "mitre_attack",
+          "score": 0.7216,
+          "chunk_id": "attack-T1608.004::0003"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "execution de commandes PowerShell encodees apres ouverture d'une piece jointe",
+      "expected": "T1059.001",
+      "lang": "fr",
+      "found": true,
+      "rank": 1,
+      "family_rank": 1,
+      "latency_ms": 35.2,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1059.001",
+          "source_type": "mitre_attack",
+          "score": 0.7509,
+          "chunk_id": "attack-T1059.001::0002"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1059.001",
+          "source_type": "mitre_attack",
+          "score": 0.7386,
+          "chunk_id": "attack-T1059.001::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1216.002",
+          "source_type": "mitre_attack",
+          "score": 0.7369,
+          "chunk_id": "attack-T1216.002::0002"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1027.010",
+          "source_type": "mitre_attack",
+          "score": 0.7288,
+          "chunk_id": "attack-T1027.010::0001"
+        },
+        {
+          "rank": 5,
+          "source_id": "S0231",
+          "source_type": "mitre_attack",
+          "score": 0.7229,
+          "chunk_id": "attack-S0231::0000"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "deplacement lateral par session bureau a distance vers un autre poste",
+      "expected": "T1021.001",
+      "lang": "fr",
+      "found": false,
+      "rank": null,
+      "family_rank": 1,
+      "latency_ms": 34.2,
+      "top_k": [
+        {
+          "rank": 1,
+          "source_id": "T1021.003",
+          "source_type": "mitre_attack",
+          "score": 0.653,
+          "chunk_id": "attack-T1021.003::0000"
+        },
+        {
+          "rank": 2,
+          "source_id": "T1550",
+          "source_type": "mitre_attack",
+          "score": 0.6485,
+          "chunk_id": "attack-T1550::0000"
+        },
+        {
+          "rank": 3,
+          "source_id": "T1570",
+          "source_type": "mitre_attack",
+          "score": 0.648,
+          "chunk_id": "attack-T1570::0000"
+        },
+        {
+          "rank": 4,
+          "source_id": "T1210",
+          "source_type": "mitre_attack",
+          "score": 0.645,
+          "chunk_id": "attack-T1210::0001"
+        },
+        {
+          "rank": 5,
+          "source_id": "T1563",
+          "source_type": "mitre_attack",
+          "score": 0.6406,
+          "chunk_id": "attack-T1563::0000"
+        }
+      ]
+    }
+  ]
+}
