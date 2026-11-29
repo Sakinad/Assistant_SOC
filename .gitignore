@@ -73,3 +73,5 @@ desktop.ini
 *.swp
 *.db
 alerts_*.json
+alerts.db
+venv/
