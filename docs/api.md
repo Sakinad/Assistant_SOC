@@ -68,3 +68,41 @@ Chaque alerte Wazuh est transformée dans ce format avant stockage, pour que les
   "mitre_technique": "T1562.001"
 }
 ```
+
+## API FastAPI
+
+### Authentification
+POST /login (form-data : `username`, `password`) → `access_token` (JWT, valable 1h)
+
+Exemple :
+```
+username: admin
+password: changeme123
+```
+
+Toutes les routes `/incidents` nécessitent le header :
+```
+Authorization: Bearer <access_token>
+```
+
+### Endpoints
+
+**GET /health**
+Vérifie que l'API fonctionne. Pas d'authentification requise.
+
+**GET /incidents**
+Liste les alertes stockées, avec filtres optionnels.
+Paramètres : `category` (technique MITRE), `severity`, `limit` (défaut 50)
+
+**GET /incidents/{alert_id}/investigate**
+Détail d'une alerte précise, avec les événements liés (même machine ou même IP source).
+
+### Lancer l'API localement
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install fastapi uvicorn python-jose[cryptography] passlib[bcrypt] python-multipart
+uvicorn app:app --reload --host 0.0.0.0 --port 8000
+```
+L'API nécessite les fichiers `app.py`, `auth.py` et une base `alerts.db` dans le même dossier.
+
