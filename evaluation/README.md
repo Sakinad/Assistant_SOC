@@ -1,4 +1,4 @@
-# Benchmark et fine-tuning des SLM (Fati, semaines 2 à 4)
+# Benchmark et fine-tuning des SLM (Fati, semaines 2 à 5)
 
 Ce dossier contient les jeux de test cyber, le script de benchmark et le script de comparaison.
 
@@ -8,6 +8,7 @@ Ce dossier contient les jeux de test cyber, le script de benchmark et le script 
 | `data/qa_cyber.jsonl` | 30 QCM de culture cyber (MITRE ATT&CK, CVE/CWE, réseau, Windows, sécurité des LLM) |
 | `data/alerts_cyber.jsonl` | 40 alertes SOC rédigées à la main (Fati) : 8 catégories, 5 alertes par catégorie, sévérité, technique(s) MITRE acceptée(s) |
 | `data/alerts_soc_logs.jsonl` | 40 alertes issues de flux réseau et de logs (Sakina), même format |
+| `data/alerts_val.jsonl` | Validation (120 alertes, formulations inédites) au format alertes ; sert à choisir entre plusieurs adaptateurs, jamais au rapport final |
 | `data/mitre_attack_ids.txt` | IDs ATT&CK Enterprise valides (techniques et sous-techniques), extraits de la base officielle MITRE, pour détecter les techniques inventées |
 | `evaluate.py` | Évalue un modèle et écrit `results/benchmark_<tag>.json` et `results/benchmark_<tag>_predictions.jsonl` |
 | `compare.py` | Compare deux modèles et écrit `results/benchmark_comparison.md` |
@@ -64,3 +65,45 @@ Test du script sans GPU : `python evaluation/evaluate.py --mock --tag mock`
 - Données synthétiques à gabarits : le modèle peut apprendre les formulations. La validation sur gabarits inédits et, surtout, l'évaluation sur `alerts_soc_logs.jsonl` (autre auteur, autre format) servent à vérifier la généralisation.
 - La sévérité est une convention : elle suit les règles du jeu `alerts_cyber.jsonl` et peut différer de celle d'autres jeux (par exemple `alerts_soc_logs.jsonl`).
 - La comparaison Base vs Fine-tuned (semaine 5) utilise les jeux de test du benchmark, jamais vus à l'entraînement.
+
+## Comparaison Base vs Fine-tuné (semaine 5)
+
+Le modèle fine-tuné est évalué avec le même script, les mêmes prompts et les mêmes jeux de test que le modèle de base ; seule l'option `--adapter` change (l'adaptateur LoRA est fusionné dans le modèle FP16, donc mémoire et vitesse restent celles du modèle de base).
+
+```bash
+python evaluation/evaluate.py --model Qwen/Qwen2.5-3B-Instruct --adapter <dossier_adapter> --tag qwen2.5-3b_qlora_ft
+python evaluation/compare.py --a qwen2.5-3b_fp16 --b qwen2.5-3b_qlora_ft
+```
+Sortie : `results/benchmark_comparison_<a>_vs_<b>.md` (tableau avec colonne de différence en points et tests de McNemar sur la catégorie, la sévérité et la technique MITRE).
+
+**Points de lecture**
+- Le QCM sert de contrôle : il ne doit pas baisser (le fine-tuning ne doit pas faire « oublier » les connaissances générales).
+- Les gains attendus portent surtout sur la technique MITRE, la sévérité et les techniques inexistantes. Ils reflètent en grande partie l'apprentissage de notre convention d'étiquetage.
+- `alerts_cyber.jsonl` ressemble par son style aux données d'entraînement (même auteur) : le gain y est probablement surestimé. `alerts_soc_logs.jsonl` (autre auteur, autre convention de sévérité) est le test le plus indépendant.
+- L'adaptateur a été entraîné sur un modèle quantifié en 4 bits (QLoRA) et est appliqué ici au modèle FP16 : pratique courante, mais ce n'est pas exactement la configuration d'entraînement.
+
+## Constats de la semaine 5 (Qwen2.5-3B-Instruct, QLoRA 3 époques)
+
+Chiffres mesurés avec `evaluate.py` sur les jeux de test ; à lire avec les limites ci-dessus (petits jeux, alertes de Sakina faciles, données d'entraînement synthétiques).
+
+**1. Précision du modèle de base et fusion de l'adaptateur.** L'adaptateur a été entraîné sur le modèle de base quantifié en 4 bits (QLoRA). Appliqué au modèle FP16, il se trompe sur le dernier chiffre des identifiants MITRE (par exemple T1486 devient T1487, qui n'existe pas) : 9 techniques inexistantes sur 80 alertes. Fusionné ou non, le résultat est identique. Appliqué au modèle 4 bits, comme à l'entraînement, il n'y a plus aucune technique inexistante et la technique MITRE est correcte à 96 % (mêmes 80 alertes). Observation sur un seul adaptateur et de petits jeux de test, pas une règle générale. Les fichiers `results/benchmark_diag_*` conservent ce diagnostic.
+
+**2. Comparaison principale : Base 4 bits contre Fine-tuné 4 bits** (même précision, mêmes prompts).
+
+| Jeu | Mesure | Base 4 bits | Fine-tuné 4 bits |
+|---|---|---|---|
+| QCM | accuracy | 80,0 % | 76,7 % |
+| alerts_cyber | catégorie | 87,5 % | 100 % |
+| alerts_cyber | sévérité | 52,5 % | 82,5 % |
+| alerts_cyber | technique MITRE | 25,0 % | 100 % |
+| alerts_cyber | hallucination | 10,0 % | 0 % |
+| alerts_soc_logs | catégorie | 92,5 % | 95,0 % |
+| alerts_soc_logs | sévérité | 35,0 % | 22,5 % |
+| alerts_soc_logs | technique MITRE | 15,0 % | 85,0 % |
+| alerts_soc_logs | hallucination | 10,0 % | 0 % |
+
+Le tableau complet avec intervalles de confiance et tests de McNemar est dans `results/benchmark_comparison_qwen2.5-3b_nf4_vs_qwen2.5-3b_qlora_3ep_nf4.md`.
+
+**3. Lecture.** Les gains portent sur la technique MITRE et les identifiants inexistants. Ils reflètent surtout l'apprentissage de notre convention d'étiquetage (une technique par type d'alerte). La sévérité baisse sur `alerts_soc_logs`, qui suit une autre convention. Le QCM reste proche de celui de la base : la quantification en 4 bits explique déjà l'essentiel de l'écart avec le FP16 (86,7 % pour la base FP16).
+
+**4. Vitesse.** En 4 bits avec adaptateur non fusionné, le modèle fine-tuné génère 7,3 tokens/s contre 15,5 pour la base 4 bits. Ce surcoût vient de l'adaptateur non fusionné, pas du fine-tuning lui-même. Piste pour un déploiement rapide : entraîner en LoRA FP16 (`--bits 16`) puis fusionner.
