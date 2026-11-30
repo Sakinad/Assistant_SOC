@@ -18,6 +18,10 @@ Exemples :
   python evaluate.py --mock --tag mock                         (test sans GPU)
   python evaluate.py --model Qwen/Qwen2.5-3B-Instruct --tag qwen2.5-3b_fp16
   python evaluate.py --model microsoft/Phi-3.5-mini-instruct --tag phi3.5-mini_fp16
+  python evaluate.py --model Qwen/Qwen2.5-3B-Instruct --adapter <dossier_adapter> --tag qwen2.5-3b_qlora_ft
+                                                  (modele fine-tune : adaptateur LoRA fusionne dans le modele FP16)
+  ... --no-merge      adaptateur LoRA applique sans fusion (modele FP16)
+  ... --load-4bit     modele de base en 4 bits + adaptateur (configuration de l'entrainement QLoRA)
 """
 import argparse
 import json
@@ -189,7 +193,7 @@ def unsupported_entities(explanation, alert_text):
 class HFModel:
     """Modele Hugging Face charge en FP16 sur le GPU."""
 
-    def __init__(self, model_id):
+    def __init__(self, model_id, adapter=None, merge=True, load_4bit=False):
         import torch
         from huggingface_hub import snapshot_download
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -200,8 +204,19 @@ class HFModel:
         self.tok.padding_side = "left"
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
+        kwargs = {}
+        if load_4bit:  # meme configuration que l'entrainement QLoRA
+            from transformers import BitsAndBytesConfig
+            kwargs["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+                bnb_4bit_compute_dtype=torch.float16)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_id, dtype=torch.float16, device_map="auto")
+            model_id, dtype=torch.float16, device_map="auto", **kwargs)
+        if adapter:
+            from peft import PeftModel
+            self.model = PeftModel.from_pretrained(self.model, adapter)
+            if merge and not load_4bit:  # fusion de l'adaptateur dans les poids FP16
+                self.model = self.model.merge_and_unload()
         torch.cuda.synchronize()
         self.load_time_s = round(time.perf_counter() - t0, 1)
         self.vram_after_load_gb = round(torch.cuda.memory_allocated() / 1024 ** 3, 2)
@@ -361,6 +376,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", help="identifiant Hugging Face du modele")
     ap.add_argument("--tag", required=True, help="nom court de l'experience (ex. qwen2.5-3b_fp16)")
+    ap.add_argument("--adapter", help="dossier d'un adaptateur LoRA (modele fine-tune)")
+    ap.add_argument("--no-merge", action="store_true", help="ne pas fusionner l'adaptateur dans les poids FP16")
+    ap.add_argument("--load-4bit", action="store_true", help="charger le modele de base en 4 bits (config. QLoRA)")
     ap.add_argument("--mock", action="store_true", help="faux modele, sans GPU (test du script)")
     ap.add_argument("--data-dir", type=Path, default=HERE / "data")
     ap.add_argument("--out-dir", type=Path, default=HERE.parent / "results")
@@ -386,7 +404,7 @@ def main():
         qa = qa[:args.limit]
         alert_sets = {k: v[:args.limit] for k, v in alert_sets.items()}
 
-    model = MockModel() if args.mock else HFModel(args.model)
+    model = MockModel() if args.mock else HFModel(args.model, args.adapter, not args.no_merge, args.load_4bit)
     all_preds = []
     print(f"== QCM ({len(qa)} questions)")
     mcq_sum, preds = run_mcq(model, qa)
@@ -406,7 +424,18 @@ def main():
         print(f"== Debit en batch ({len(prompts)} prompts, tailles {args.batch_sizes})")
         throughput = run_throughput(model, prompts, args.batch_sizes)
 
-    result = {"tag": args.tag, "model": "mock" if args.mock else args.model,
+    if args.mock:
+        precision = "mock"
+    elif not args.adapter:
+        precision = "4 bits NF4" if args.load_4bit else "FP16"
+    elif args.load_4bit:
+        precision = "4 bits NF4 + adaptateur non fusionné (configuration d'entraînement)"
+    elif args.no_merge:
+        precision = "FP16 + adaptateur non fusionné"
+    else:
+        precision = "FP16 + adaptateur fusionné"
+    result = {"tag": args.tag, "precision": precision, "model": "mock" if args.mock else args.model,
+              "adapter": args.adapter,
               "date": datetime.now().isoformat(timespec="seconds"),
               "prompt_version": PROMPT_VERSION, "gpu": model.gpu,
               "load_time_s": model.load_time_s, "vram_after_load_gb": model.vram_after_load_gb,

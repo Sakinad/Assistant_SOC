@@ -13,6 +13,8 @@ Garde-fous :
   - 2 gabarits par categorie sont reserves a la validation (formulations jamais vues a l'entrainement) ;
   - toute alerte trop proche d'une alerte des jeux de test (alerts_cyber, alerts_soc_logs) est supprimee.
 
+Sorties : data/finetune/train.jsonl, val.jsonl, stats.json et data/alerts_val.jsonl (validation au format alertes).
+
 Usage : python evaluation/build_finetune_data.py
 """
 import argparse
@@ -258,6 +260,14 @@ def main():
         with open(args.out_dir / f"{name}.jsonl", "w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    # copie de la validation au format "alertes" : sert a choisir entre plusieurs adaptateurs avec evaluate.py
+    # (jamais pour le rapport final : les resultats finaux se mesurent sur les jeux de test)
+    with open(args.data_dir / "alerts_val.jsonl", "w", encoding="utf-8") as f:
+        for i, r in enumerate(val, 1):
+            gold = json.loads(r["messages"][2]["content"])
+            f.write(json.dumps({"id": f"val-{i:03d}", "alert": r["meta"]["alert"], "category": gold["category"],
+                                "severity": gold["severity"], "mitre": [gold["mitre"]]}, ensure_ascii=False) + "\n")
 
     # controle : la reponse attendue doit etre relue correctement par le parseur de evaluate.py
     bad = 0
