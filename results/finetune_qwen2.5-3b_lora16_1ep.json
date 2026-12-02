@@ -1,0 +1,128 @@
+{
+  "tag": "qwen2.5-3b_lora16_1ep",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "method": "LoRA FP16",
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": "all-linear"
+  },
+  "epochs": 1.0,
+  "lr": 0.0002,
+  "batch_size": 4,
+  "grad_accum": 4,
+  "effective_batch": 16,
+  "n_train": 1200,
+  "n_val": 120,
+  "smoke_test": false,
+  "train_time_min": 8.0,
+  "peak_vram_gb": 8.37,
+  "final_train_loss": 0.007269945740699768,
+  "eval_loss_by_epoch": [
+    0.7112
+  ],
+  "quick_check_on_val": {
+    "n": 20,
+    "json_valide": 20,
+    "categorie_correcte": 20,
+    "exemples": [
+      {
+        "attendu": {
+          "category": "ransomware",
+          "severity": "critical",
+          "mitre": "T1486",
+          "explanation": "Files ending in .encrypted on mail-01 and a ransom message show ransomware affecting the engineering department."
+        },
+        "obtenu": "{\"category\": \"ransomware\", \"severity\": \"critical\", \"mitre\": \"T1486\", \"explanation\": \"The .encrypted extension on mail-01 and the ransom demand indicate ransomware targeting the engineering department.\"}"
+      },
+      {
+        "attendu": {
+          "category": "port_scan",
+          "severity": "medium",
+          "mitre": "T1046",
+          "explanation": "10.10.8.239 touched 29 ports on dev-03 with empty packets, typical of internal port scanning."
+        },
+        "obtenu": "{\"category\": \"port_scan\", \"severity\": \"low\", \"mitre\": \"T1046\", \"explanation\": \"10.10.8.239 touched 29 ports on dev-03 in a short time with small packets, which indicates a port scan.\"}"
+      },
+      {
+        "attendu": {
+          "category": "sql_injection",
+          "severity": "medium",
+          "mitre": "T1190",
+          "explanation": "The OR 1=1 payload in the username sent by 203.0.113.13 is a SQL injection attempt that was rejected."
+        },
+        "obtenu": "{\"category\": \"sql_injection\", \"severity\": \"high\", \"mitre\": \"T1190\", \"explanation\": \"The API gateway rejected a JSON from 203.0.113.13 that used SQL injection blind overlapping to bypass authentication.\"}"
+      }
+    ]
+  },
+  "adapter_dir": "/content/drive/MyDrive/cybersoc/adapters/qwen2.5-3b_lora16_1ep/adapter",
+  "log_history": [
+    {
+      "loss": 0.766566276550293,
+      "grad_norm": 0.5983386635780334,
+      "learning_rate": 0.00019839295885986296,
+      "epoch": 0.13333333333333333,
+      "step": 10
+    },
+    {
+      "loss": 0.34459290504455564,
+      "grad_norm": 0.6455608010292053,
+      "learning_rate": 0.00018090169943749476,
+      "epoch": 0.26666666666666666,
+      "step": 20
+    },
+    {
+      "loss": 0.14910799264907837,
+      "grad_norm": 0.55207759141922,
+      "learning_rate": 0.00014738686624729986,
+      "epoch": 0.4,
+      "step": 30
+    },
+    {
+      "loss": 0.059962570667266846,
+      "grad_norm": 0.4156232476234436,
+      "learning_rate": 0.00010448648303505151,
+      "epoch": 0.5333333333333333,
+      "step": 40
+    },
+    {
+      "loss": 0.023085007071495058,
+      "grad_norm": 0.3334246277809143,
+      "learning_rate": 6.069749683460765e-05,
+      "epoch": 0.6666666666666666,
+      "step": 50
+    },
+    {
+      "loss": 0.008706441521644593,
+      "grad_norm": 0.30339160561561584,
+      "learning_rate": 2.4692853399638917e-05,
+      "epoch": 0.8,
+      "step": 60
+    },
+    {
+      "loss": 0.007269945740699768,
+      "grad_norm": 0.13528186082839966,
+      "learning_rate": 3.6037139304146762e-06,
+      "epoch": 0.9333333333333333,
+      "step": 70
+    },
+    {
+      "eval_loss": 0.7112454771995544,
+      "eval_runtime": 14.3412,
+      "eval_samples_per_second": 8.367,
+      "eval_steps_per_second": 2.092,
+      "epoch": 1.0,
+      "step": 75
+    },
+    {
+      "train_runtime": 481.7571,
+      "train_samples_per_second": 2.491,
+      "train_steps_per_second": 0.156,
+      "total_flos": 5486815289278464.0,
+      "train_loss": 0.18169734110434851,
+      "epoch": 1.0,
+      "step": 75
+    }
+  ]
+}

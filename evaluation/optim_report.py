@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_CONFIGS = ["Base FP16=qwen2.5-3b_fp16", "Base INT8=qwen2.5-3b_int8", "Base INT4 (NF4)=qwen2.5-3b_nf4",
-                   "Fine-tuné INT4 (NF4)=qwen2.5-3b_qlora_3ep_nf4", "Fine-tuné FP16 fusionné=qwen2.5-3b_qlora_3ep"]
+                   "QLoRA INT4 (3 époques)=qwen2.5-3b_qlora_3ep_nf4", "LoRA FP16 fusionné (1 époque)=qwen2.5-3b_lora16_1ep"]
 DASH = "—"
 
 
