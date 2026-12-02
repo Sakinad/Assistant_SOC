@@ -22,6 +22,8 @@ Exemples :
                                                   (modele fine-tune : adaptateur LoRA fusionne dans le modele FP16)
   ... --no-merge      adaptateur LoRA applique sans fusion (modele FP16)
   ... --load-4bit     modele de base en 4 bits + adaptateur (configuration de l'entrainement QLoRA)
+  ... --load-8bit     modele de base en INT8 (bitsandbytes)
+  ... --no-kv-cache   generation sans KV cache
 """
 import argparse
 import json
@@ -193,11 +195,12 @@ def unsupported_entities(explanation, alert_text):
 class HFModel:
     """Modele Hugging Face charge en FP16 sur le GPU."""
 
-    def __init__(self, model_id, adapter=None, merge=True, load_4bit=False):
+    def __init__(self, model_id, adapter=None, merge=True, load_4bit=False, load_8bit=False, use_cache=True):
         import torch
         from huggingface_hub import snapshot_download
         from transformers import AutoModelForCausalLM, AutoTokenizer
         self.torch = torch
+        self.use_cache = use_cache  # False : generation sans KV cache
         snapshot_download(model_id)  # telechargement hors chronometre
         t0 = time.perf_counter()
         self.tok = AutoTokenizer.from_pretrained(model_id)
@@ -210,12 +213,15 @@ class HFModel:
             kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                 bnb_4bit_compute_dtype=torch.float16)
+        if load_8bit:  # INT8 (LLM.int8, bitsandbytes)
+            from transformers import BitsAndBytesConfig
+            kwargs["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_id, dtype=torch.float16, device_map="auto", **kwargs)
         if adapter:
             from peft import PeftModel
             self.model = PeftModel.from_pretrained(self.model, adapter)
-            if merge and not load_4bit:  # fusion de l'adaptateur dans les poids FP16
+            if merge and not (load_4bit or load_8bit):  # fusion de l'adaptateur dans les poids FP16
                 self.model = self.model.merge_and_unload()
         torch.cuda.synchronize()
         self.load_time_s = round(time.perf_counter() - t0, 1)
@@ -233,7 +239,8 @@ class HFModel:
         torch.cuda.synchronize()
         t0 = time.perf_counter()
         with torch.no_grad():
-            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
+            out = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                                      use_cache=self.use_cache)
         torch.cuda.synchronize()
         latency = time.perf_counter() - t0
         new = out[0][inputs["input_ids"].shape[1]:]
@@ -251,7 +258,7 @@ class HFModel:
         t0 = time.perf_counter()
         with torch.no_grad():
             out = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
-                                      pad_token_id=self.tok.pad_token_id)
+                                      pad_token_id=self.tok.pad_token_id, use_cache=self.use_cache)
         torch.cuda.synchronize()
         elapsed = time.perf_counter() - t0
         new = out[:, enc["input_ids"].shape[1]:]
@@ -379,6 +386,8 @@ def main():
     ap.add_argument("--adapter", help="dossier d'un adaptateur LoRA (modele fine-tune)")
     ap.add_argument("--no-merge", action="store_true", help="ne pas fusionner l'adaptateur dans les poids FP16")
     ap.add_argument("--load-4bit", action="store_true", help="charger le modele de base en 4 bits (config. QLoRA)")
+    ap.add_argument("--load-8bit", action="store_true", help="charger le modele de base en INT8 (bitsandbytes)")
+    ap.add_argument("--no-kv-cache", action="store_true", help="generer sans KV cache (plus lent, resultats identiques en theorie)")
     ap.add_argument("--mock", action="store_true", help="faux modele, sans GPU (test du script)")
     ap.add_argument("--data-dir", type=Path, default=HERE / "data")
     ap.add_argument("--out-dir", type=Path, default=HERE.parent / "results")
@@ -389,6 +398,8 @@ def main():
     args = ap.parse_args()
     if not args.mock and not args.model:
         ap.error("--model est obligatoire (sauf avec --mock)")
+    if args.load_4bit and args.load_8bit:
+        ap.error("--load-4bit et --load-8bit sont incompatibles")
 
     qa = load_jsonl(args.data_dir / "qa_cyber.jsonl")
     alert_sets = {}
@@ -404,7 +415,7 @@ def main():
         qa = qa[:args.limit]
         alert_sets = {k: v[:args.limit] for k, v in alert_sets.items()}
 
-    model = MockModel() if args.mock else HFModel(args.model, args.adapter, not args.no_merge, args.load_4bit)
+    model = MockModel() if args.mock else HFModel(args.model, args.adapter, not args.no_merge, args.load_4bit, args.load_8bit, not args.no_kv_cache)
     all_preds = []
     print(f"== QCM ({len(qa)} questions)")
     mcq_sum, preds = run_mcq(model, qa)
@@ -426,6 +437,8 @@ def main():
 
     if args.mock:
         precision = "mock"
+    elif args.load_8bit:
+        precision = "INT8 (bitsandbytes)" + (" + adaptateur non fusionné" if args.adapter else "")
     elif not args.adapter:
         precision = "4 bits NF4" if args.load_4bit else "FP16"
     elif args.load_4bit:
@@ -434,8 +447,11 @@ def main():
         precision = "FP16 + adaptateur non fusionné"
     else:
         precision = "FP16 + adaptateur fusionné"
+    if args.no_kv_cache:
+        precision += ", sans KV cache"
     result = {"tag": args.tag, "precision": precision, "model": "mock" if args.mock else args.model,
               "adapter": args.adapter,
+              "kv_cache": not args.no_kv_cache,
               "date": datetime.now().isoformat(timespec="seconds"),
               "prompt_version": PROMPT_VERSION, "gpu": model.gpu,
               "load_time_s": model.load_time_s, "vram_after_load_gb": model.vram_after_load_gb,

@@ -1,0 +1,40 @@
+{
+  "tag": "qwen2.5-3b_int8",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "precision": "int8",
+  "adapter": null,
+  "gpu": "Tesla T4",
+  "date": "2026-12-01T23:55:31",
+  "load_time_s": 20.3,
+  "vram_after_load_gb": 3.17,
+  "prompt_tokens": 212,
+  "new_tokens": 96,
+  "repeats": 3,
+  "modes": {
+    "kv_cache": {
+      "ttft_s": 0.312,
+      "latency_s_mean": 20.835,
+      "latency_s_std": 0.163,
+      "tokens_per_s": 4.6,
+      "decode_tokens_per_s": 4.6,
+      "peak_vram_gb": 3.25
+    },
+    "no_kv_cache": {
+      "ttft_s": 0.327,
+      "latency_s_mean": 27.088,
+      "latency_s_std": 0.155,
+      "tokens_per_s": 3.5,
+      "decode_tokens_per_s": 3.5,
+      "peak_vram_gb": 3.26
+    }
+  },
+  "kv_cache_speedup": 1.31,
+  "kv_cache_equal_outputs": {
+    "identical": 1,
+    "checked": 3,
+    "first_divergence_token": [
+      40,
+      25
+    ]
+  }
+}

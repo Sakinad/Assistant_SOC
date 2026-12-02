@@ -1,4 +1,4 @@
-# Benchmark et fine-tuning des SLM (Fati, semaines 2 à 5)
+# Benchmark, fine-tuning et optimisation des SLM (Fati, semaines 2 à 6)
 
 Ce dossier contient les jeux de test cyber, le script de benchmark et le script de comparaison.
 
@@ -11,6 +11,9 @@ Ce dossier contient les jeux de test cyber, le script de benchmark et le script 
 | `data/alerts_val.jsonl` | Validation (120 alertes, formulations inédites) au format alertes ; sert à choisir entre plusieurs adaptateurs, jamais au rapport final |
 | `data/mitre_attack_ids.txt` | IDs ATT&CK Enterprise valides (techniques et sous-techniques), extraits de la base officielle MITRE, pour détecter les techniques inventées |
 | `evaluate.py` | Évalue un modèle et écrit `results/benchmark_<tag>.json` et `results/benchmark_<tag>_predictions.jsonl` |
+| `triage_demo.py` | Essayer le modèle fine-tuné sur une alerte (pour toute l'équipe) |
+| `bench_speed.py` | Vitesse et mémoire selon la précision (FP16, INT8, INT4) avec et sans KV cache |
+| `optim_report.py` | Tableau de synthèse de l'optimisation (qualité, mémoire, vitesse, KV cache) |
 | `compare.py` | Compare deux modèles et écrit `results/benchmark_comparison.md` |
 | `build_finetune_data.py` | Génère le dataset de fine-tuning dans `data/finetune/` (train.jsonl, val.jsonl, stats.json) |
 | `finetune_qlora.py` | Fine-tuning LoRA / QLoRA ; écrit l'adaptateur (hors dépôt) et `results/finetune_<tag>.json` |
@@ -107,3 +110,48 @@ Le tableau complet avec intervalles de confiance et tests de McNemar est dans `r
 **3. Lecture.** Les gains portent sur la technique MITRE et les identifiants inexistants. Ils reflètent surtout l'apprentissage de notre convention d'étiquetage (une technique par type d'alerte). La sévérité baisse sur `alerts_soc_logs`, qui suit une autre convention. Le QCM reste proche de celui de la base : la quantification en 4 bits explique déjà l'essentiel de l'écart avec le FP16 (86,7 % pour la base FP16).
 
 **4. Vitesse.** En 4 bits avec adaptateur non fusionné, le modèle fine-tuné génère 7,3 tokens/s contre 15,5 pour la base 4 bits. Ce surcoût vient de l'adaptateur non fusionné, pas du fine-tuning lui-même. Piste pour un déploiement rapide : entraîner en LoRA FP16 (`--bits 16`) puis fusionner.
+
+## Utiliser le modèle fine-tuné (pour l'équipe)
+
+Le fine-tuning n'a pas modifié tout le modèle : il a produit un petit fichier, l'**adaptateur LoRA** (environ 120 Mo), qui se superpose à Qwen2.5-3B-Instruct. Pour utiliser le modèle fine-tuné, il faut donc le modèle de base (téléchargé automatiquement depuis Hugging Face) **et** l'adaptateur (lien Google Drive, dossier `adapter`).
+
+**Important : charger le modèle de base en 4 bits.** L'adaptateur a été entraîné ainsi ; sur le modèle FP16 il se trompe sur le dernier chiffre des identifiants MITRE (voir les constats de la semaine 5). `triage_demo.py` le fait déjà.
+
+**Essai rapide sur Colab (GPU T4)**
+1. Ajouter le dossier `adapter` partagé à son Drive (lien, puis « Ajouter un raccourci dans Drive »).
+2. Récupérer `evaluate.py` et `triage_demo.py` depuis ce dossier du dépôt et les téléverser dans Colab.
+3. Exécuter :
+```python
+!pip install -q -U transformers accelerate peft bitsandbytes
+from google.colab import drive
+drive.mount('/content/drive')
+!python triage_demo.py --adapter /content/drive/MyDrive/adapter --alert "15 failed SSH logins from 203.0.113.9 on host web-01 within 2 minutes, then a successful login as root."
+```
+
+**Entrée** : le texte de l'alerte (dans le prompt défini par `alert_prompt` dans `evaluate.py`, avec `SYSTEM_PROMPT`).
+
+**Sortie** : un JSON avec `category` (brute_force, port_scan, sql_injection, phishing, ransomware, data_exfiltration, privilege_escalation, benign), `severity` (low, medium, high, critical), `mitre` (identifiant ATT&CK ou `none`) et `explanation` (une phrase). Les identifiants valides sont listés dans `data/mitre_attack_ids.txt` : à utiliser pour valider la sortie avant toute action.
+
+**Pour l'intégration (agents, API)** : le modèle est lent à charger et demande un GPU. Il sera servi sur Colab/Kaggle via vLLM (semaine 7) et appelé par requête HTTP ; d'ici là, les agents peuvent continuer avec des réponses simulées au format ci-dessus.
+
+## Optimisation : précision et KV cache (semaine 6)
+
+**Question** : que gagne-t-on, et que perd-on, en quantifiant le modèle (FP16, INT8, INT4) et avec ou sans KV cache ?
+
+- **Qualité** : `evaluate.py` avec `--load-8bit` (INT8) ou `--load-4bit` (INT4 NF4), sur les mêmes jeux de test que pour FP16.
+- **Vitesse et mémoire** : `bench_speed.py` génère un nombre fixe de tokens (96) avec puis sans KV cache, et mesure TTFT, tokens/s, pic de mémoire GPU, et si les textes générés sont identiques.
+- **Synthèse** : `optim_report.py` produit `results/optimisation_summary.md`.
+
+```bash
+python evaluation/evaluate.py --model Qwen/Qwen2.5-3B-Instruct --load-8bit --tag qwen2.5-3b_int8 --no-throughput
+python evaluation/bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision fp16 --tag qwen2.5-3b_fp16
+python evaluation/bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision int8 --tag qwen2.5-3b_int8
+python evaluation/bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision nf4 --tag qwen2.5-3b_nf4
+python evaluation/optim_report.py
+```
+
+**Limites**
+- Les résultats valent pour un GPU Tesla T4 et pour la bibliothèque bitsandbytes : l'INT8 et l'INT4 de bitsandbytes économisent surtout de la mémoire et ne sont pas forcément plus rapides que le FP16. D'autres méthodes (GPTQ, AWQ) ou d'autres moteurs (vLLM, semaine 7) peuvent donner d'autres vitesses.
+- Le KV cache ne change pas le texte généré en théorie ; avec Qwen2.5-3B (attention groupée, peu de têtes de clés/valeurs) et des textes courts, sa mémoire est négligeable : son effet principal est sur la vitesse.
+- Mesures sur un seul prompt répété (3 répétitions) : la variabilité de Colab peut représenter quelques pourcents.
+- L'adaptateur fine-tuné n'a été validé qu'en INT4 NF4 (configuration d'entraînement).
