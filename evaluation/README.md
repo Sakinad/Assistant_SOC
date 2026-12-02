@@ -115,7 +115,14 @@ Le tableau complet avec intervalles de confiance et tests de McNemar est dans `r
 
 Le fine-tuning n'a pas modifié tout le modèle : il a produit un petit fichier, l'**adaptateur LoRA** (environ 120 Mo), qui se superpose à Qwen2.5-3B-Instruct. Pour utiliser le modèle fine-tuné, il faut donc le modèle de base (téléchargé automatiquement depuis Hugging Face) **et** l'adaptateur (lien Google Drive, dossier `adapter`).
 
-**Important : charger le modèle de base en 4 bits.** L'adaptateur a été entraîné ainsi ; sur le modèle FP16 il se trompe sur le dernier chiffre des identifiants MITRE (voir les constats de la semaine 5). `triage_demo.py` le fait déjà.
+**Deux adaptateurs existent** (ils ne sont pas interchangeables, car chacun doit être chargé avec la précision de son entraînement) :
+
+| Adaptateur | Chargement | Vitesse (T4) | Mémoire |
+|---|---|---|---|
+| **`qwen2.5-3b_lora16_1ep` (recommandé)** : LoRA FP16, 1 époque | modèle FP16, adaptateur fusionné (`--precision fp16`, par défaut) | environ 18 tokens/s | 5,8 Go |
+| `qwen2.5-3b_qlora` : QLoRA, 3 époques | modèle 4 bits, adaptateur non fusionné (`--precision nf4`) | environ 6 tokens/s | 2,0 Go |
+
+Utiliser l'adaptateur QLoRA sur un modèle FP16 donne des identifiants MITRE faux (dernier chiffre incorrect) : voir les constats de la semaine 5.
 
 **Essai rapide sur Colab (GPU T4)**
 1. Ajouter le dossier `adapter` partagé à son Drive (lien, puis « Ajouter un raccourci dans Drive »).
@@ -127,12 +134,13 @@ from google.colab import drive
 drive.mount('/content/drive')
 !python triage_demo.py --adapter /content/drive/MyDrive/adapter --alert "15 failed SSH logins from 203.0.113.9 on host web-01 within 2 minutes, then a successful login as root."
 ```
+(Pour l'adaptateur QLoRA, ajouter `--precision nf4`.)
 
 **Entrée** : le texte de l'alerte (dans le prompt défini par `alert_prompt` dans `evaluate.py`, avec `SYSTEM_PROMPT`).
 
-**Sortie** : un JSON avec `category` (brute_force, port_scan, sql_injection, phishing, ransomware, data_exfiltration, privilege_escalation, benign), `severity` (low, medium, high, critical), `mitre` (identifiant ATT&CK ou `none`) et `explanation` (une phrase). Les identifiants valides sont listés dans `data/mitre_attack_ids.txt` : à utiliser pour valider la sortie avant toute action.
+**Sortie** : un JSON avec `category` (brute_force, port_scan, sql_injection, phishing, ransomware, data_exfiltration, privilege_escalation, benign), `severity` (low, medium, high, critical), `mitre` (identifiant ATT&CK ou `none`) et `explanation` (une phrase). Les identifiants valides sont listés dans `data/mitre_attack_ids.txt` : à utiliser pour valider la sortie avant toute action. La phrase d'explication n'est pas évaluée au-delà des entités citées (IP, CVE, machines) : à relire avant de s'y fier.
 
-**Pour l'intégration (agents, API)** : le modèle est lent à charger et demande un GPU. Il sera servi sur Colab/Kaggle via vLLM (semaine 7) et appelé par requête HTTP ; d'ici là, les agents peuvent continuer avec des réponses simulées au format ci-dessus.
+**Pour l'intégration (agents, API)** : le modèle demande un GPU. Il sera servi sur Colab/Kaggle (vLLM, semaine 7) et appelé par requête HTTP ; d'ici là, les agents peuvent continuer avec des réponses simulées au format ci-dessus.
 
 ## Optimisation : précision et KV cache (semaine 6)
 
@@ -155,3 +163,21 @@ python evaluation/optim_report.py
 - Le KV cache ne change pas le texte généré en théorie ; avec Qwen2.5-3B (attention groupée, peu de têtes de clés/valeurs) et des textes courts, sa mémoire est négligeable : son effet principal est sur la vitesse.
 - Mesures sur un seul prompt répété (3 répétitions) : la variabilité de Colab peut représenter quelques pourcents.
 - L'adaptateur fine-tuné n'a été validé qu'en INT4 NF4 (configuration d'entraînement).
+
+## Constats : LoRA FP16 (semaine 6)
+
+Variante entraînée directement sur le modèle FP16 (`finetune_qlora.py --bits 16 --epochs 1`, 8 minutes sur T4), puis fusionnée dans le modèle. Elle diffère du QLoRA sur deux points (précision d'entraînement et nombre d'époques : 1 au lieu de 3), donc l'écart ne peut pas être attribué à un seul des deux.
+
+| Mesure | Base FP16 | QLoRA INT4 (3 époques) | LoRA FP16 (1 époque) |
+|---|---|---|---|
+| QCM (accuracy) | 86,7 % | 76,7 % | 86,7 % |
+| alerts_cyber : catégorie / sévérité / MITRE | 92,5 / 57,5 / 22,5 % | 100 / 82,5 / 100 % | 100 / 80,0 / 100 % |
+| alerts_cyber : hallucination | 5,0 % | 0 % | 0 % |
+| alerts_soc_logs : catégorie / sévérité / MITRE | 92,5 / 32,5 / 25,0 % | 95,0 / 22,5 / 85,0 % | 97,5 / 22,5 / 77,5 % |
+| alerts_soc_logs : hallucination | 10,0 % | 0 % | 0 % |
+| VRAM après chargement | 5,75 Go | 2,03 Go | 5,76 Go |
+| Tokens/s (avec KV cache) | 18,7 | 6,2 | 18,5 |
+
+**Règle de décision fixée avant les résultats** : adopter le LoRA FP16 s'il atteint au moins 82 % de moyenne (catégorie, sévérité, MITRE) sur les 40 premières alertes de `alerts_val` avec au plus 2 identifiants MITRE inexistants. Résultat : 88,3 % et 0 identifiant inexistant, donc adopté (le QLoRA INT4 faisait 85 % sur les mêmes alertes).
+
+**Lecture** : même précision qu'à l'entraînement, l'adaptateur ne produit plus d'identifiants MITRE faux, garde le QCM de la base FP16 et retrouve la vitesse de la base. Compromis : 2,8 fois plus de mémoire que le QLoRA INT4. Les écarts entre LoRA FP16 et QLoRA INT4 sur les jeux de test (une à trois alertes sur 40) ne sont pas significatifs. La sévérité reste le point faible (convention propre à nos données, autre sur `alerts_soc_logs`).
