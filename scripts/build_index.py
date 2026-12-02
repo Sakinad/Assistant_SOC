@@ -29,6 +29,14 @@ from cybersoc.rag.kb import RESULTS_DIR, load_chunks  # noqa: E402
 from cybersoc.rag.vectorstore import VectorStore  # noqa: E402
 
 
+def _cuda_available() -> bool:
+    try:
+        import torch
+    except ImportError:  # pragma: no cover
+        return False
+    return torch.cuda.is_available()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Index the chunked knowledge base.")
     parser.add_argument("--chunks", type=Path, default=None, help="chunks.jsonl path")
@@ -36,6 +44,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--limit", type=int, default=None, help="index only the first N chunks")
     parser.add_argument("--hash", action="store_true", help="offline hash embedder (no model)")
+    parser.add_argument(
+        "--device",
+        default=None,
+        help="embedding device: cpu, cuda or auto (default: EMBEDDING_DEVICE)",
+    )
     parser.add_argument("--no-stats", action="store_true")
     args = parser.parse_args(argv)
 
@@ -56,9 +69,13 @@ def main(argv: list[str] | None = None) -> int:
         embedder = DeterministicHashEmbedder(dimension=settings.embedding_dim)
         model_name = "deterministic-hash (offline)"
     else:
+        device = args.device or settings.embedding_device
+        if device == "auto":
+            device = "cuda" if _cuda_available() else "cpu"
+        print(f"embedding device={device}")
         embedder = SentenceTransformerEmbedder(
             settings.embedding_model,
-            device=settings.embedding_device,
+            device=device,
             batch_size=batch_size,
             dimension=settings.embedding_dim,
         )

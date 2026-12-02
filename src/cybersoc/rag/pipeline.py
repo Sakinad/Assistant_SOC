@@ -185,6 +185,17 @@ class TransformersLLM:
         return tokenizer.decode(generated, skip_special_tokens=True).strip()
 
 
+def resolve_device(requested: str = "auto") -> str:
+    """Return a usable torch device: ``cuda`` when available, else ``cpu``."""
+    if requested != "auto":
+        return requested
+    try:
+        import torch
+    except ImportError:  # pragma: no cover - transformers always pulls torch
+        return "cpu"
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 def parse_citations(text: str) -> list[int]:
     """Return the sorted, de-duplicated citation numbers found in ``text``."""
     return sorted({int(match) for match in CITATION_RE.findall(text)})

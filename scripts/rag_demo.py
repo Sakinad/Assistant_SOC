@@ -26,13 +26,14 @@ def main() -> int:
         "--dtype",
         default="float32",
         choices=["float32", "float16", "bfloat16"],
-        help="model precision",
+        help="model precision (float16 on GPU)",
     )
+    parser.add_argument("--device", default="auto", help="cpu, cuda or auto (default: auto)")
     args = parser.parse_args()
 
     from cybersoc.config import get_settings
     from cybersoc.rag.embeddings import SentenceTransformerEmbedder
-    from cybersoc.rag.pipeline import StubLLM, TransformersLLM, VectorRAG
+    from cybersoc.rag.pipeline import StubLLM, TransformersLLM, VectorRAG, resolve_device
     from cybersoc.rag.vectorstore import VectorStore
 
     settings = get_settings()
@@ -51,11 +52,15 @@ def main() -> int:
         print("Index empty: run `python scripts/build_index.py --rebuild` first.")
         return 1
 
+    device = resolve_device(args.device)
     llm = (
         StubLLM()
         if args.stub
-        else TransformersLLM(args.model or settings.slm_model_id, dtype=args.dtype)
+        else TransformersLLM(
+            args.model or settings.slm_model_id, dtype=args.dtype, device=device
+        )
     )
+    print(f"device={device}")
     rag = VectorRAG(store, llm, embedder=embedder, top_k=args.top_k)
     result = rag.answer(args.question, max_new_tokens=args.max_new_tokens)
 
