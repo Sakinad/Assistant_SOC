@@ -95,6 +95,7 @@ def main() -> int:
         action="store_true",
         help="disable post-hoc citation attribution (raw model output)",
     )
+    parser.add_argument("--device", default="auto", help="cpu, cuda or auto (default: auto)")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--limit", type=int, default=0, help="keep the first N probes")
     parser.add_argument("--max-new-tokens", type=int, default=120)
@@ -108,7 +109,12 @@ def main() -> int:
 
     from cybersoc.config import PROJECT_ROOT, get_settings
     from cybersoc.rag.embeddings import SentenceTransformerEmbedder
-    from cybersoc.rag.pipeline import StubLLM, TransformersLLM, VectorRAG
+    from cybersoc.rag.pipeline import (
+        StubLLM,
+        TransformersLLM,
+        VectorRAG,
+        resolve_device,
+    )
     from cybersoc.rag.vectorstore import VectorStore
 
     settings = get_settings()
@@ -128,10 +134,14 @@ def main() -> int:
         print("Index empty: run `python scripts/build_index.py --rebuild` first.")
         return 1
 
+    device = resolve_device(args.device)
+    print(f"device={device}")
     llm = (
         StubLLM()
         if args.stub
-        else TransformersLLM(args.model or settings.slm_model_id, dtype=args.dtype)
+        else TransformersLLM(
+            args.model or settings.slm_model_id, dtype=args.dtype, device=device
+        )
     )
     rag = VectorRAG(
         store,
