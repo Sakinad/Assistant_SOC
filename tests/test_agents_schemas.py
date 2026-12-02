@@ -41,6 +41,28 @@ def test_alert_to_text():
     assert "T1110" not in text            # the hint must not leak into the model input
 
 
+def test_alert_real_sample_from_api_doc():
+    # first example of docs/api.md (feature/backend, Sakina)
+    raw = {"alert_id": "1794430113.2408712", "timestamp": "2026-11-11T20:48:33.136+0000",
+           "severity": 5, "rule_id": "5760", "rule_desc": "sshd: authentication failed.",
+           "hostname": "victime-ubuntu", "src_ip": "192.168.56.20", "dst_ip": "192.168.56.11",
+           "user": "root", "mitre_technique": "T1110.001"}
+    a = Alert(**raw)
+    assert a.model_extra == {}
+    assert a.to_text() == ("Wazuh rule 5760 (level 5): sshd: authentication failed on host "
+                           "victime-ubuntu from 192.168.56.20 to 192.168.56.11 for user root.")
+
+
+def test_alert_with_null_fields():
+    # "New user added" example of docs/api.md: no src_ip, no user
+    a = Alert(alert_id="1794430169.2412930", hostname="victime-ubuntu", severity=8,
+              rule_id="5902", rule_desc="New user added to the system.",
+              src_ip=None, dst_ip="192.168.56.11", user=None, mitre_technique="T1136")
+    text = a.to_text()
+    assert " from " not in text and "for user" not in text
+    assert text.endswith("to 192.168.56.11.")
+
+
 # ---- Triage / MITRE ---------------------------------------------------------
 def test_triage_ok_and_mitre_normalised():
     t = TriageResult(alert_id="a", category="brute_force", severity="high", mitre="t1110")

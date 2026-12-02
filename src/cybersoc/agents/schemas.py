@@ -98,7 +98,8 @@ class Alert(BaseModel):
         if self.severity is not None:
             head += f" (level {self.severity})"
         if self.rule_desc:
-            head += f": {self.rule_desc}"
+            # Wazuh descriptions end with a period ("sshd: authentication failed.")
+            head += f": {self.rule_desc.strip().rstrip('.')}"
         parts = [head, f"on host {self.hostname}"]
         if self.src_ip:
             parts.append(f"from {self.src_ip}")

@@ -67,8 +67,8 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
 
 | Module | Responsable | Dans `main` ? | En attendant |
 |---|---|---|---|
-| Alertes normalisées | Sakina | format décrit dans `docs/kg_schema.md` ; `data/alerts_sample.json` et `docs/api.md` à confirmer (branche `feature/backend`) | alertes de test de `evaluation/data/` et de `wazuh/attack-log.md` |
-| Modèle de triage | Fati | évaluation et prompt dans `evaluation/evaluate.py` ; service HTTP prévu en semaine 7 | `LLM` simulé qui renvoie le JSON attendu |
+| Alertes normalisées | Sakina | format confirmé (`docs/api.md`, `data/alerts_sample.json`, 100 alertes) mais sur la branche `feature/backend`, pas encore dans `main` ; API FastAPI existante (`/incidents`, `/investigate`) | alertes de test de `evaluation/data/` et exemples de `docs/api.md` |
+| Modèle de triage | Fati | prompt exact (`alert_prompt`) et analyse de la sortie (`parse_alert`) dans `evaluation/evaluate.py` ; service HTTP prévu en semaine 7 | `LLM` simulé qui renvoie le JSON attendu |
 | Vector-RAG | Maroua | oui (`cybersoc.rag.pipeline`) | index à reconstruire en local (`scripts/collect_kb.py`, `scripts/build_index.py`) ou récupérateur simulé |
-| Knowledge Graph | Karima | scripts de contraintes et d'import ATT&CK ; import des alertes sur une autre branche | récupérateur de graphe simulé |
+| Knowledge Graph | Karima | scripts de contraintes et d'import ATT&CK dans `main` ; `import_alerts.py`, `import_cve_cwe.py`, `check_graph.py` sur `feature/kg` ; pas encore de module de requêtes | récupérateur de graphe simulé |
 | Graph-RAG, Threat Intel | Karima | pas encore | nœuds simulés |
