@@ -11,6 +11,7 @@ from typing import Annotated, Optional, TypedDict
 class SOCState(TypedDict, total=False):
     alert: dict                                    # normalized alert (see schemas.Alert)
     triage: Optional[dict]                         # schemas.TriageResult as dict
+    asset_criticality: Optional[str]               # low | medium | high | critical (KG Host.criticality)
     evidence: Annotated[list[dict], operator.add]  # schemas.Evidence items (RAG / KG / TI)
     findings: Annotated[list[str], operator.add]   # investigation findings
     risk: Optional[dict]                           # schemas.RiskAssessment as dict
