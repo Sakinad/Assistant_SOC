@@ -35,7 +35,7 @@ flowchart TD
 | Nœud | Lit dans l'état | Écrit dans l'état | Outils / modules |
 |---|---|---|---|
 | triage | `alert` | `triage` | SLM fine-tuné (Fati), sortie JSON `category / severity / mitre / explanation` |
-| investigation | `alert`, `triage` | `findings`, `evidence` | alertes liées, logs, réputation d'IP (simulés au début) |
+| investigation | `alert`, `triage` | `findings`, `evidence`, `iterations` | `get_related_alerts`, `search_logs`, `lookup_ip_reputation`, `get_user_activity` (simulés, lecture seule, 5 tentatives au maximum) |
 | rag | requête d'investigation | `evidence` | `cybersoc.rag.pipeline.VectorRAG.retrieve()` (Maroua) |
 | kg | hôte, IP, utilisateur, technique | `evidence` | Neo4j, requêtes paramétrées en lecture seule (Karima) |
 | threat_intel | IOC | `evidence` | agent de Karima (nœud simulé au début) |
@@ -62,6 +62,7 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
 - `requires_approval` est toujours vrai : aucune exécution sans décision humaine. `dry_run` est vrai par défaut.
 - La boucle d'investigation est plafonnée à 5 itérations ; la réponse à 2 nouvelles propositions.
 - Le triage ne ferme une alerte que si elle est à faible risque, sur une machine non critique, avec un niveau Wazuh inférieur à 7 et sans désaccord MITRE ; sinon elle va à l'investigation (voir `docs/week2_agent_triage.md`).
+- L'investigation n'appelle que des outils autorisés, en lecture seule, avec des arguments validés ; un outil inconnu est refusé et journalisé (voir `docs/week3_agent_investigation.md`).
 - Chaque nœud ajoute une entrée à `audit` (agent, entrée, sortie, appels d'outils, modèle, latence, horodatage).
 
 ## 6. Branchement sur les modules de l'équipe
