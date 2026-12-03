@@ -14,7 +14,7 @@ dans un bac à sable**, avec un journal d'audit complet de chaque étape.
 ```mermaid
 flowchart TD
     A["Alerte Wazuh normalisée"] --> T["Triage (SLM fine-tuné)"]
-    T -->|"benign ou low"| AU["Audit"]
+    T -->|"risque faible"| AU["Audit"]
     T -->|"medium, high, critical"| I["Investigation"]
     I <--> R["RAG : VectorRAG.retrieve"]
     I <--> K["KG : Neo4j, lecture seule"]
@@ -61,6 +61,7 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
   multicast sont refusées ; le manager Wazuh est protégé.
 - `requires_approval` est toujours vrai : aucune exécution sans décision humaine. `dry_run` est vrai par défaut.
 - La boucle d'investigation est plafonnée à 5 itérations ; la réponse à 2 nouvelles propositions.
+- Le triage ne ferme une alerte que si elle est à faible risque, sur une machine non critique, avec un niveau Wazuh inférieur à 7 et sans désaccord MITRE ; sinon elle va à l'investigation (voir `docs/week2_agent_triage.md`).
 - Chaque nœud ajoute une entrée à `audit` (agent, entrée, sortie, appels d'outils, modèle, latence, horodatage).
 
 ## 6. Branchement sur les modules de l'équipe
