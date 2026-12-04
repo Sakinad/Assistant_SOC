@@ -1,8 +1,11 @@
 # Semaine 5 — Graph-RAG : le Knowledge Graph au service du RAG (Maroua)
 
-> Fichiers ajoutés : `src/cybersoc/rag/graph.py`, `scripts/graph_demo.py`,
-> `tests/test_graph.py`, ce document et les résultats. Le KG lui-même reste le
-> travail de Karima : je consomme son schéma (`docs/kg_schema.md`) sans le modifier.
+> Fichiers ajoutés : `src/cybersoc/rag/graph.py`, `src/cybersoc/rag/probes.py`,
+> `scripts/graph_demo.py`, `scripts/eval_four_configs.py`,
+> `scripts/export_retrieval_snapshot.py`, `tests/test_graph.py`,
+> `notebooks/week5_four_configs_colab.ipynb`, ce document et les résultats.
+> Le KG lui-même reste le travail de Karima : je consomme son schéma
+> (`docs/kg_schema.md`) sans le modifier.
 
 ## 1. Objectif
 
@@ -91,6 +94,51 @@ Index vectoriel : 7 148 vecteurs, `BAAI/bge-small-en-v1.5`.
 
 `hit@5` : vectoriel **1/5**, hybride **5/5**. Top-1 : 0 → 4. Quatre sondes sur
 cinq sont récupérées par le graphe, la cinquième reste au vectoriel comme prévu.
+
+### 7.2 Les quatre configurations (Colab T4, `float16`, 5 sondes notées)
+
+| Configuration | Bonnes réponses | Exactitude | Refus | Latence moyenne |
+|---|---|---|---|---|
+| No-RAG | 3/5 | 60 % | 1 | 8 140 ms |
+| Vector | 2/5 | 40 % | 2 | 3 248 ms |
+| Graph | **4/5** | **80 %** | 1 | **1 424 ms** |
+| Hybrid | **4/5** | **80 %** | 0 | 2 011 ms |
+
+Sonde hors sujet (« recette du couscous ») : refusée dans les quatre
+configurations, avec la phrase exacte du garde-fou pour les trois configurations
+RAG.
+
+#### Lecture
+
+1. **Le graphe seul est la meilleure configuration et la plus rapide.** Une
+   requête par clé coûte 1,4 s, contre 3,2 s pour le vectoriel : pas d'embedding
+   de la question à calculer.
+2. **Le vectoriel tombe à 40 %, en dessous du No-RAG.** Ce n'est pas une erreur
+   de génération mais un échec de *retrieval* : le bon passage n'est pas dans le
+   top-5, le prompt interdit d'inventer, donc le système refuse. Les 2 refus sont
+   le garde-fou qui fonctionne correctement sur une recherche qui échoue.
+   La cause est connue depuis la semaine 3 : questions en français contre corpus
+   anglais indexé par `bge-small-en`.
+3. **Le No-RAG à 60 % est le résultat le plus instructif.** Le modèle restitue de
+   mémoire les identifiants les plus célèbres (ATT&CK, CWE classiques). Ce n'est
+   pas une victoire : une réponse exacte sans preuve n'est pas exploitable dans un
+   SOC, et le modèle ne peut pas connaître une CVE publiée après son entraînement
+   — c'est précisément ce que teste la sonde `c05`. Il illustre aussi pourquoi la
+   mesure seule ne suffit pas : il faut regarder *refus* et *sources*, pas
+   seulement l'exactitude.
+4. **L'hybride ne refuse plus jamais** (0 refus) et reste à 80 %. Il égale le
+   graphe sur les identifiants et couvre en plus les questions sans identifiant
+   (`c03`), que le graphe seul ne sait pas traiter — c'est là son intérêt, pas
+   dans le score brut.
+
+Chiffres archivés dans `results/week5_four_configs_summary.json` ; les réponses
+texte par sonde restent dans la sortie du notebook Colab.
+
+#### Prudence sur l'échantillon
+
+Cinq sondes notées : une sonde vaut 20 points d'exactitude. L'écart graphe /
+vectoriel est net et cohérent avec la théorie, mais ces chiffres ne doivent pas
+être présentés comme une mesure de performance générale.
 
 ## 8. Accélérer l'évaluation avec un GPU (Colab)
 
