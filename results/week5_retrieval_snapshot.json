@@ -1,0 +1,690 @@
+{
+  "generated_at": "2026-12-04T22:30:10Z",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "index_size": 7148,
+  "top_k": 5,
+  "probes": [
+    {
+      "id": "c01",
+      "question": "Which tactic does T1059.001 belong to, and which groups use it?",
+      "expected": "T1059.001",
+      "kind": "identifier",
+      "vector_sources": [
+        {
+          "index": 1,
+          "chunk_id": "attack-G1038::0000",
+          "source_id": "G1038",
+          "title": "TA578",
+          "source_type": "mitre_attack",
+          "score": 0.683,
+          "snippet": "TA578 (G1038) — ATT&CK group Also known as: TA578 [TA578](https://attack.mitre.org/groups/G1038) is a threat actor that has used contact forms and email to initiate communications with victims and to distribute malware including [Latrodectus](https://attack.mitre.org/software/S1160), [IcedID](https://attack.mitre.org/software/S0483), and [Bumblebee](https://attack.mitre.org/software/S1039).(Citation: Latrodectus APR 2024)(Citation: Bitsight Latrodectus June 2024)"
+        },
+        {
+          "index": 2,
+          "chunk_id": "attack-G0062::0000",
+          "source_id": "G0062",
+          "title": "TA459",
+          "source_type": "mitre_attack",
+          "score": 0.6809,
+          "snippet": "TA459 (G0062) — ATT&CK group Also known as: TA459 [TA459](https://attack.mitre.org/groups/G0062) is a threat group believed to operate out of China that has targeted countries including Russia, Belarus, Mongolia, and others. (Citation: Proofpoint TA459 April 2017)"
+        },
+        {
+          "index": 3,
+          "chunk_id": "attack-G0051::0000",
+          "source_id": "G0051",
+          "title": "FIN10",
+          "source_type": "mitre_attack",
+          "score": 0.6803,
+          "snippet": "FIN10 (G0051) — ATT&CK group Also known as: FIN10 [FIN10](https://attack.mitre.org/groups/G0051) is a financially motivated threat group that has targeted organizations in North America since at least 2013 through 2016. The group uses stolen data exfiltrated from victims to extort organizations. (Citation: FireEye FIN10 June 2017)"
+        },
+        {
+          "index": 4,
+          "chunk_id": "attack-C0010::0000",
+          "source_id": "C0010",
+          "title": "C0010",
+          "source_type": "mitre_attack",
+          "score": 0.6775,
+          "snippet": "C0010 (C0010) — ATT&CK campaign Also known as: C0010 [C0010](https://attack.mitre.org/campaigns/C0010) was a cyber espionage campaign conducted by UNC3890 that targeted Israeli shipping, government, aviation, energy, and healthcare organizations. Security researcher assess UNC3890 conducts operations in support of Iranian interests, and noted several limited technical connections to Iran, including PDB strings and Farsi language artifacts. [C0010](https://attack.mitre.org/campaigns/C0010) began by at least late 2020, and was still ongoing as of mid-2022.(Citation: Mandiant UNC3890 Aug 2022)"
+        },
+        {
+          "index": 5,
+          "chunk_id": "attack-G1037::0000",
+          "source_id": "G1037",
+          "title": "TA577",
+          "source_type": "mitre_attack",
+          "score": 0.676,
+          "snippet": "TA577 (G1037) — ATT&CK group Also known as: TA577 [TA577](https://attack.mitre.org/groups/G1037) is an initial access broker (IAB) that has distributed [QakBot](https://attack.mitre.org/software/S0650) and [Pikabot](https://attack.mitre.org/software/S1145), and was among the first observed groups distributing [Latrodectus](https://attack.mitre.org/software/S1160) in 2023.(Citation: Latrodectus APR 2024)"
+        }
+      ],
+      "graph_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:technique:T1059.001",
+          "source_id": "T1059.001",
+          "title": "PowerShell",
+          "source_type": "kg_technique",
+          "score": 1.0,
+          "snippet": "PowerShell (T1059.001) Tactics: Execution Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system.(Citation: TechNet PowerShell) PowerShell can also be installed on Linux and macOS.(Citation: Powershell installation) Adversaries can use PowerShell to perform a number of actions, including discovery of information and execution of code. Examples include the <code>Start-Process</code> cmdlet which can be used to run an executable and the <code>Invoke-Command</code> cmdlet which runs a command locally or on a remote computer (though administrator permissions are required to use PowerShell to connect to remote systems). PowerShell may also be used to download and run executables from the Internet, which can be executed from disk or in memory without touching disk. A number of PowerShell-based offensive testing tools are available, including [Empire](https://attack.mitre.org/software/S0363), [PowerSploit](https://attack.mitre.org/software/S0194), [PoshC2](https://attack.mitre.org/software/S0378), and PSAttack.(Citation: Github PSAttack) PowerShell c"
+        }
+      ],
+      "hybrid_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:technique:T1059.001",
+          "source_id": "T1059.001",
+          "title": "PowerShell",
+          "source_type": "kg_technique",
+          "score": 1.0,
+          "snippet": "PowerShell (T1059.001) Tactics: Execution Adversaries may abuse PowerShell commands and scripts for execution. PowerShell is a powerful interactive command-line interface and scripting environment included in the Windows operating system.(Citation: TechNet PowerShell) PowerShell can also be installed on Linux and macOS.(Citation: Powershell installation) Adversaries can use PowerShell to perform a number of actions, including discovery of information and execution of code. Examples include the <code>Start-Process</code> cmdlet which can be used to run an executable and the <code>Invoke-Command</code> cmdlet which runs a command locally or on a remote computer (though administrator permissions are required to use PowerShell to connect to remote systems). PowerShell may also be used to download and run executables from the Internet, which can be executed from disk or in memory without touching disk. A number of PowerShell-based offensive testing tools are available, including [Empire](https://attack.mitre.org/software/S0363), [PowerSploit](https://attack.mitre.org/software/S0194), [PoshC2](https://attack.mitre.org/software/S0378), and PSAttack.(Citation: Github PSAttack) PowerShell c"
+        },
+        {
+          "index": 2,
+          "chunk_id": "attack-G1038::0000",
+          "source_id": "G1038",
+          "title": "TA578",
+          "source_type": "mitre_attack",
+          "score": 0.683,
+          "snippet": "TA578 (G1038) — ATT&CK group Also known as: TA578 [TA578](https://attack.mitre.org/groups/G1038) is a threat actor that has used contact forms and email to initiate communications with victims and to distribute malware including [Latrodectus](https://attack.mitre.org/software/S1160), [IcedID](https://attack.mitre.org/software/S0483), and [Bumblebee](https://attack.mitre.org/software/S1039).(Citation: Latrodectus APR 2024)(Citation: Bitsight Latrodectus June 2024)"
+        },
+        {
+          "index": 3,
+          "chunk_id": "attack-G0062::0000",
+          "source_id": "G0062",
+          "title": "TA459",
+          "source_type": "mitre_attack",
+          "score": 0.6809,
+          "snippet": "TA459 (G0062) — ATT&CK group Also known as: TA459 [TA459](https://attack.mitre.org/groups/G0062) is a threat group believed to operate out of China that has targeted countries including Russia, Belarus, Mongolia, and others. (Citation: Proofpoint TA459 April 2017)"
+        },
+        {
+          "index": 4,
+          "chunk_id": "attack-G0051::0000",
+          "source_id": "G0051",
+          "title": "FIN10",
+          "source_type": "mitre_attack",
+          "score": 0.6803,
+          "snippet": "FIN10 (G0051) — ATT&CK group Also known as: FIN10 [FIN10](https://attack.mitre.org/groups/G0051) is a financially motivated threat group that has targeted organizations in North America since at least 2013 through 2016. The group uses stolen data exfiltrated from victims to extort organizations. (Citation: FireEye FIN10 June 2017)"
+        },
+        {
+          "index": 5,
+          "chunk_id": "attack-C0010::0000",
+          "source_id": "C0010",
+          "title": "C0010",
+          "source_type": "mitre_attack",
+          "score": 0.6775,
+          "snippet": "C0010 (C0010) — ATT&CK campaign Also known as: C0010 [C0010](https://attack.mitre.org/campaigns/C0010) was a cyber espionage campaign conducted by UNC3890 that targeted Israeli shipping, government, aviation, energy, and healthcare organizations. Security researcher assess UNC3890 conducts operations in support of Iranian interests, and noted several limited technical connections to Iran, including PDB strings and Farsi language artifacts. [C0010](https://attack.mitre.org/campaigns/C0010) began by at least late 2020, and was still ongoing as of mid-2022.(Citation: Mandiant UNC3890 Aug 2022)"
+        },
+        {
+          "index": 6,
+          "chunk_id": "attack-G1037::0000",
+          "source_id": "G1037",
+          "title": "TA577",
+          "source_type": "mitre_attack",
+          "score": 0.676,
+          "snippet": "TA577 (G1037) — ATT&CK group Also known as: TA577 [TA577](https://attack.mitre.org/groups/G1037) is an initial access broker (IAB) that has distributed [QakBot](https://attack.mitre.org/software/S0650) and [Pikabot](https://attack.mitre.org/software/S1145), and was among the first observed groups distributing [Latrodectus](https://attack.mitre.org/software/S1160) in 2023.(Citation: Latrodectus APR 2024)"
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "question": "Quelles sont les conséquences de CWE-89 ?",
+      "expected": "CWE-89",
+      "kind": "identifier",
+      "vector_sources": [
+        {
+          "index": 1,
+          "chunk_id": "cwe-207::0001",
+          "source_id": "CWE-207",
+          "title": "Observable Behavioral Discrepancy With Equivalent Products",
+          "source_type": "cwe",
+          "score": 0.6893,
+          "snippet": "a distinct product is unacceptable, and it is expected that every product would behave in exactly the same way. In these more restricted environments, a behavioral difference might pose an unacceptable risk if it makes it easier to identify the product's vendor, model, configuration, version, etc. Related weaknesses: CWE-205"
+        },
+        {
+          "index": 2,
+          "chunk_id": "cwe-97::0000",
+          "source_id": "CWE-97",
+          "title": "Improper Neutralization of Server-Side Includes (SSI) Within a Web Page",
+          "source_type": "cwe",
+          "score": 0.6836,
+          "snippet": "CWE-97: Improper Neutralization of Server-Side Includes (SSI) Within a Web Page (Variant) The product generates a web page, but does not neutralize or incorrectly neutralizes user-controllable input that could be interpreted as a server-side include (SSI) directive. Related weaknesses: CWE-96"
+        },
+        {
+          "index": 3,
+          "chunk_id": "cwe-924::0000",
+          "source_id": "CWE-924",
+          "title": "Improper Enforcement of Message Integrity During Transmission in a Communication Channel",
+          "source_type": "cwe",
+          "score": 0.6792,
+          "snippet": "CWE-924: Improper Enforcement of Message Integrity During Transmission in a Communication Channel (Base) The product establishes a communication channel with an endpoint and receives a message from that endpoint, but it does not sufficiently ensure that the message was not modified during transmission. Related weaknesses: CWE-345, CWE-345"
+        },
+        {
+          "index": 4,
+          "chunk_id": "cwe-356::0000",
+          "source_id": "CWE-356",
+          "title": "Missing User Interaction for Potentially Unsafe Action",
+          "source_type": "cwe",
+          "score": 0.6778,
+          "snippet": "CWE-356: Missing User Interaction for Potentially Unsafe Action (Base) The product encounters a situation in which some of its behavior is security-critical and should be authorized by a human before progressing, but it does not properly consult with the human user or its proxy (such as UI approval dialogues or pre-set policies) to determine whether it is allowed to perform the potentially dangerous behavior. Potential mitigations: Product systems should warn users that a potentially dangerous action may occur if the user proceeds. For example, if the user downloads a file from an unknown source and attempts to execute the file on their machine, then the application's GUI can indicate that the file is unsafe. Related weaknesses: CWE-285, CWE-451"
+        },
+        {
+          "index": 5,
+          "chunk_id": "cwe-78::0016",
+          "source_id": "CWE-78",
+          "title": "Improper Neutralization of Special Elements used in an OS Command",
+          "source_type": "cwe",
+          "score": 0.6754,
+          "snippet": "of implementing a register_globals emulation that is subject to weaknesses such as CWE-95, CWE-621, and similar issues. Related weaknesses: CWE-77, CWE-74, CWE-77, CWE-77, CWE-88"
+        }
+      ],
+      "graph_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:cwe:CWE-89",
+          "source_id": "CWE-89",
+          "title": "Improper Neutralization of Special Elements used in an SQL Command",
+          "source_type": "kg_weakness",
+          "score": 1.0,
+          "snippet": "CWE-89 — Improper Neutralization of Special Elements used in an SQL Command"
+        }
+      ],
+      "hybrid_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:cwe:CWE-89",
+          "source_id": "CWE-89",
+          "title": "Improper Neutralization of Special Elements used in an SQL Command",
+          "source_type": "kg_weakness",
+          "score": 1.0,
+          "snippet": "CWE-89 — Improper Neutralization of Special Elements used in an SQL Command"
+        },
+        {
+          "index": 2,
+          "chunk_id": "cwe-207::0001",
+          "source_id": "CWE-207",
+          "title": "Observable Behavioral Discrepancy With Equivalent Products",
+          "source_type": "cwe",
+          "score": 0.6893,
+          "snippet": "a distinct product is unacceptable, and it is expected that every product would behave in exactly the same way. In these more restricted environments, a behavioral difference might pose an unacceptable risk if it makes it easier to identify the product's vendor, model, configuration, version, etc. Related weaknesses: CWE-205"
+        },
+        {
+          "index": 3,
+          "chunk_id": "cwe-97::0000",
+          "source_id": "CWE-97",
+          "title": "Improper Neutralization of Server-Side Includes (SSI) Within a Web Page",
+          "source_type": "cwe",
+          "score": 0.6836,
+          "snippet": "CWE-97: Improper Neutralization of Server-Side Includes (SSI) Within a Web Page (Variant) The product generates a web page, but does not neutralize or incorrectly neutralizes user-controllable input that could be interpreted as a server-side include (SSI) directive. Related weaknesses: CWE-96"
+        },
+        {
+          "index": 4,
+          "chunk_id": "cwe-924::0000",
+          "source_id": "CWE-924",
+          "title": "Improper Enforcement of Message Integrity During Transmission in a Communication Channel",
+          "source_type": "cwe",
+          "score": 0.6792,
+          "snippet": "CWE-924: Improper Enforcement of Message Integrity During Transmission in a Communication Channel (Base) The product establishes a communication channel with an endpoint and receives a message from that endpoint, but it does not sufficiently ensure that the message was not modified during transmission. Related weaknesses: CWE-345, CWE-345"
+        },
+        {
+          "index": 5,
+          "chunk_id": "cwe-356::0000",
+          "source_id": "CWE-356",
+          "title": "Missing User Interaction for Potentially Unsafe Action",
+          "source_type": "cwe",
+          "score": 0.6778,
+          "snippet": "CWE-356: Missing User Interaction for Potentially Unsafe Action (Base) The product encounters a situation in which some of its behavior is security-critical and should be authorized by a human before progressing, but it does not properly consult with the human user or its proxy (such as UI approval dialogues or pre-set policies) to determine whether it is allowed to perform the potentially dangerous behavior. Potential mitigations: Product systems should warn users that a potentially dangerous action may occur if the user proceeds. For example, if the user downloads a file from an unknown source and attempts to execute the file on their machine, then the application's GUI can indicate that the file is unsafe. Related weaknesses: CWE-285, CWE-451"
+        },
+        {
+          "index": 6,
+          "chunk_id": "cwe-78::0016",
+          "source_id": "CWE-78",
+          "title": "Improper Neutralization of Special Elements used in an OS Command",
+          "source_type": "cwe",
+          "score": 0.6754,
+          "snippet": "of implementing a register_globals emulation that is subject to weaknesses such as CWE-95, CWE-621, and similar issues. Related weaknesses: CWE-77, CWE-74, CWE-77, CWE-77, CWE-88"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "question": "How do adversaries move laterally over remote desktop sessions?",
+      "expected": "T1021.001",
+      "kind": "semantic",
+      "vector_sources": [
+        {
+          "index": 1,
+          "chunk_id": "attack-T1563.002::0000",
+          "source_id": "T1563.002",
+          "title": "RDP Hijacking",
+          "source_type": "mitre_attack",
+          "score": 0.8153,
+          "snippet": "RDP Hijacking (T1563.002) — ATT&CK technique Tactics: lateral movement Adversaries may hijack a legitimate user’s remote desktop session to move laterally within an environment. Remote desktop is a common feature in operating systems. It allows a user to log into an interactive session with a system desktop graphical user interface on a remote system. Microsoft refers to its implementation of the Remote Desktop Protocol (RDP) as Remote Desktop Services (RDS).(Citation: TechNet Remote Desktop Services) Adversaries may perform RDP session hijacking which involves stealing a legitimate user's remote session. Typically, a user is notified when someone else is trying to steal their session."
+        },
+        {
+          "index": 2,
+          "chunk_id": "attack-T1563::0000",
+          "source_id": "T1563",
+          "title": "Remote Service Session Hijacking",
+          "source_type": "mitre_attack",
+          "score": 0.7876,
+          "snippet": "Remote Service Session Hijacking (T1563) — ATT&CK technique Tactics: lateral movement Adversaries may take control of preexisting sessions with remote services to move laterally in an environment. Users may use valid credentials to log into a service specifically designed to accept remote connections, such as telnet, SSH, and RDP. When a user logs into a service, a session will be established that will allow them to maintain a continuous interaction with that service."
+        },
+        {
+          "index": 3,
+          "chunk_id": "attack-T1021.001::0000",
+          "source_id": "T1021.001",
+          "title": "Remote Desktop Protocol",
+          "source_type": "mitre_attack",
+          "score": 0.7817,
+          "snippet": "Remote Desktop Protocol (T1021.001) — ATT&CK technique Tactics: lateral movement Adversaries may use [Valid Accounts](https://attack.mitre.org/techniques/T1078) to log into a computer using the Remote Desktop Protocol (RDP). The adversary may then perform actions as the logged-on user. Remote desktop is a common feature in operating systems. It allows a user to log into an interactive session with a system desktop graphical user interface on a remote system. Microsoft refers to its implementation of the Remote Desktop Protocol (RDP) as Remote Desktop Services (RDS).(Citation: TechNet Remote Desktop Services)"
+        },
+        {
+          "index": 4,
+          "chunk_id": "attack-T1080::0000",
+          "source_id": "T1080",
+          "title": "Taint Shared Content",
+          "source_type": "mitre_attack",
+          "score": 0.7714,
+          "snippet": "Taint Shared Content (T1080) — ATT&CK technique Tactics: lateral movement Adversaries may deliver payloads to remote systems by adding content to shared storage locations, such as network drives or internal code repositories. Content stored on network drives or in other shared locations may be tainted by adding malicious programs, scripts, or exploit code to otherwise valid files. Once a user opens the shared tainted content, the malicious portion can be executed to run the adversary's code on a remote system. Adversaries may use tainted shared content to move laterally. A directory share pivot is a variation on this technique that uses several other techniques to propagate malware when users access a shared network directory."
+        },
+        {
+          "index": 5,
+          "chunk_id": "attack-T1021::0000",
+          "source_id": "T1021",
+          "title": "Remote Services",
+          "source_type": "mitre_attack",
+          "score": 0.7696,
+          "snippet": "Remote Services (T1021) — ATT&CK technique Tactics: lateral movement Adversaries may use [Valid Accounts](https://attack.mitre.org/techniques/T1078) to log into a service that accepts remote connections, such as telnet, SSH, and VNC. The adversary may then perform actions as the logged-on user."
+        }
+      ],
+      "graph_sources": [],
+      "hybrid_sources": [
+        {
+          "index": 1,
+          "chunk_id": "attack-T1563.002::0000",
+          "source_id": "T1563.002",
+          "title": "RDP Hijacking",
+          "source_type": "mitre_attack",
+          "score": 0.8153,
+          "snippet": "RDP Hijacking (T1563.002) — ATT&CK technique Tactics: lateral movement Adversaries may hijack a legitimate user’s remote desktop session to move laterally within an environment. Remote desktop is a common feature in operating systems. It allows a user to log into an interactive session with a system desktop graphical user interface on a remote system. Microsoft refers to its implementation of the Remote Desktop Protocol (RDP) as Remote Desktop Services (RDS).(Citation: TechNet Remote Desktop Services) Adversaries may perform RDP session hijacking which involves stealing a legitimate user's remote session. Typically, a user is notified when someone else is trying to steal their session."
+        },
+        {
+          "index": 2,
+          "chunk_id": "attack-T1563::0000",
+          "source_id": "T1563",
+          "title": "Remote Service Session Hijacking",
+          "source_type": "mitre_attack",
+          "score": 0.7876,
+          "snippet": "Remote Service Session Hijacking (T1563) — ATT&CK technique Tactics: lateral movement Adversaries may take control of preexisting sessions with remote services to move laterally in an environment. Users may use valid credentials to log into a service specifically designed to accept remote connections, such as telnet, SSH, and RDP. When a user logs into a service, a session will be established that will allow them to maintain a continuous interaction with that service."
+        },
+        {
+          "index": 3,
+          "chunk_id": "attack-T1021.001::0000",
+          "source_id": "T1021.001",
+          "title": "Remote Desktop Protocol",
+          "source_type": "mitre_attack",
+          "score": 0.7817,
+          "snippet": "Remote Desktop Protocol (T1021.001) — ATT&CK technique Tactics: lateral movement Adversaries may use [Valid Accounts](https://attack.mitre.org/techniques/T1078) to log into a computer using the Remote Desktop Protocol (RDP). The adversary may then perform actions as the logged-on user. Remote desktop is a common feature in operating systems. It allows a user to log into an interactive session with a system desktop graphical user interface on a remote system. Microsoft refers to its implementation of the Remote Desktop Protocol (RDP) as Remote Desktop Services (RDS).(Citation: TechNet Remote Desktop Services)"
+        },
+        {
+          "index": 4,
+          "chunk_id": "attack-T1080::0000",
+          "source_id": "T1080",
+          "title": "Taint Shared Content",
+          "source_type": "mitre_attack",
+          "score": 0.7714,
+          "snippet": "Taint Shared Content (T1080) — ATT&CK technique Tactics: lateral movement Adversaries may deliver payloads to remote systems by adding content to shared storage locations, such as network drives or internal code repositories. Content stored on network drives or in other shared locations may be tainted by adding malicious programs, scripts, or exploit code to otherwise valid files. Once a user opens the shared tainted content, the malicious portion can be executed to run the adversary's code on a remote system. Adversaries may use tainted shared content to move laterally. A directory share pivot is a variation on this technique that uses several other techniques to propagate malware when users access a shared network directory."
+        },
+        {
+          "index": 5,
+          "chunk_id": "attack-T1021::0000",
+          "source_id": "T1021",
+          "title": "Remote Services",
+          "source_type": "mitre_attack",
+          "score": 0.7696,
+          "snippet": "Remote Services (T1021) — ATT&CK technique Tactics: lateral movement Adversaries may use [Valid Accounts](https://attack.mitre.org/techniques/T1078) to log into a service that accepts remote connections, such as telnet, SSH, and VNC. The adversary may then perform actions as the logged-on user."
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "question": "What is the impact of CWE-79?",
+      "expected": "CWE-79",
+      "kind": "identifier",
+      "vector_sources": [
+        {
+          "index": 1,
+          "chunk_id": "cwe-797::0000",
+          "source_id": "CWE-797",
+          "title": "Only Filtering Special Elements at an Absolute Position",
+          "source_type": "cwe",
+          "score": 0.6863,
+          "snippet": "CWE-797: Only Filtering Special Elements at an Absolute Position (Variant) The product receives data from an upstream component, but only accounts for special elements at an absolute position (e.g. \"byte number 10\"), thereby missing remaining special elements that may exist before sending it to a downstream component. Related weaknesses: CWE-795"
+        },
+        {
+          "index": 2,
+          "chunk_id": "cwe-795::0000",
+          "source_id": "CWE-795",
+          "title": "Only Filtering Special Elements at a Specified Location",
+          "source_type": "cwe",
+          "score": 0.6862,
+          "snippet": "CWE-795: Only Filtering Special Elements at a Specified Location (Base) The product receives data from an upstream component, but only accounts for special elements at a specified location, thereby missing remaining special elements that may exist before sending it to a downstream component. Related weaknesses: CWE-791"
+        },
+        {
+          "index": 3,
+          "chunk_id": "cwe-791::0000",
+          "source_id": "CWE-791",
+          "title": "Incomplete Filtering of Special Elements",
+          "source_type": "cwe",
+          "score": 0.6839,
+          "snippet": "CWE-791: Incomplete Filtering of Special Elements (Base) The product receives data from an upstream component, but it does not completely filter special elements before sending it to a downstream component. Related weaknesses: CWE-790"
+        },
+        {
+          "index": 4,
+          "chunk_id": "cwe-792::0000",
+          "source_id": "CWE-792",
+          "title": "Incomplete Filtering of One or More Instances of Special Elements",
+          "source_type": "cwe",
+          "score": 0.6748,
+          "snippet": "CWE-792: Incomplete Filtering of One or More Instances of Special Elements (Variant) The product receives data from an upstream component, but does not completely filter one or more instances of special elements before sending it to a downstream component. Related weaknesses: CWE-791"
+        },
+        {
+          "index": 5,
+          "chunk_id": "cwe-793::0000",
+          "source_id": "CWE-793",
+          "title": "Only Filtering One Instance of a Special Element",
+          "source_type": "cwe",
+          "score": 0.6722,
+          "snippet": "CWE-793: Only Filtering One Instance of a Special Element (Variant) The product receives data from an upstream component, but only filters a single instance of a special element before sending it to a downstream component. Incomplete filtering of this nature may be location-dependent; e.g., only the first or last element is filtered. Related weaknesses: CWE-792"
+        }
+      ],
+      "graph_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:cwe:CWE-79",
+          "source_id": "CWE-79",
+          "title": "Improper Neutralization of Input During Web Page Generation",
+          "source_type": "kg_weakness",
+          "score": 1.0,
+          "snippet": "CWE-79 — Improper Neutralization of Input During Web Page Generation"
+        }
+      ],
+      "hybrid_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:cwe:CWE-79",
+          "source_id": "CWE-79",
+          "title": "Improper Neutralization of Input During Web Page Generation",
+          "source_type": "kg_weakness",
+          "score": 1.0,
+          "snippet": "CWE-79 — Improper Neutralization of Input During Web Page Generation"
+        },
+        {
+          "index": 2,
+          "chunk_id": "cwe-797::0000",
+          "source_id": "CWE-797",
+          "title": "Only Filtering Special Elements at an Absolute Position",
+          "source_type": "cwe",
+          "score": 0.6863,
+          "snippet": "CWE-797: Only Filtering Special Elements at an Absolute Position (Variant) The product receives data from an upstream component, but only accounts for special elements at an absolute position (e.g. \"byte number 10\"), thereby missing remaining special elements that may exist before sending it to a downstream component. Related weaknesses: CWE-795"
+        },
+        {
+          "index": 3,
+          "chunk_id": "cwe-795::0000",
+          "source_id": "CWE-795",
+          "title": "Only Filtering Special Elements at a Specified Location",
+          "source_type": "cwe",
+          "score": 0.6862,
+          "snippet": "CWE-795: Only Filtering Special Elements at a Specified Location (Base) The product receives data from an upstream component, but only accounts for special elements at a specified location, thereby missing remaining special elements that may exist before sending it to a downstream component. Related weaknesses: CWE-791"
+        },
+        {
+          "index": 4,
+          "chunk_id": "cwe-791::0000",
+          "source_id": "CWE-791",
+          "title": "Incomplete Filtering of Special Elements",
+          "source_type": "cwe",
+          "score": 0.6839,
+          "snippet": "CWE-791: Incomplete Filtering of Special Elements (Base) The product receives data from an upstream component, but it does not completely filter special elements before sending it to a downstream component. Related weaknesses: CWE-790"
+        },
+        {
+          "index": 5,
+          "chunk_id": "cwe-792::0000",
+          "source_id": "CWE-792",
+          "title": "Incomplete Filtering of One or More Instances of Special Elements",
+          "source_type": "cwe",
+          "score": 0.6748,
+          "snippet": "CWE-792: Incomplete Filtering of One or More Instances of Special Elements (Variant) The product receives data from an upstream component, but does not completely filter one or more instances of special elements before sending it to a downstream component. Related weaknesses: CWE-791"
+        },
+        {
+          "index": 6,
+          "chunk_id": "cwe-793::0000",
+          "source_id": "CWE-793",
+          "title": "Only Filtering One Instance of a Special Element",
+          "source_type": "cwe",
+          "score": 0.6722,
+          "snippet": "CWE-793: Only Filtering One Instance of a Special Element (Variant) The product receives data from an upstream component, but only filters a single instance of a special element before sending it to a downstream component. Incomplete filtering of this nature may be location-dependent; e.g., only the first or last element is filtered. Related weaknesses: CWE-792"
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "question": "Quelle est la faille décrite par CVE-2026-130164 ?",
+      "expected": "CVE-2026-130164",
+      "kind": "identifier",
+      "vector_sources": [
+        {
+          "index": 1,
+          "chunk_id": "cve-CVE-2026-46300::0001",
+          "source_id": "CVE-2026-46300",
+          "title": "Linux Kernel Missing Initialization of a Variable Vulnerability",
+          "source_type": "cve",
+          "score": 0.6859,
+          "snippet": "can be chained with CVE-2026-109618 and CVE-2026-109619 to implant PHP webshells and run commands as root. Required action: Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines."
+        },
+        {
+          "index": 2,
+          "chunk_id": "cve-CVE-2013-5223::0000",
+          "source_id": "CVE-2013-5223",
+          "title": "D-Link DSL-2760U Gateway Cross-Site Scripting Vulnerability",
+          "source_type": "cve",
+          "score": 0.6852,
+          "snippet": "D-Link DSL-2760U Gateway Cross-Site Scripting Vulnerability (CVE-2013-5223) Vendor/product: D-Link DSL-2760U Weakness: CWE-79 Added to KEV: 2022-03-25 Known ransomware use: Unknown A cross-site scripting (XSS) vulnerability exists in the D-Link DSL-2760U gateway, allowing remote authenticated users to inject arbitrary web script or HTML. Required action: Apply updates per vendor instructions."
+        },
+        {
+          "index": 3,
+          "chunk_id": "cve-CVE-2024-37079::0000",
+          "source_id": "CVE-2024-37079",
+          "title": "Broadcom VMware vCenter Server Out-of-bounds Write Vulnerability",
+          "source_type": "cve",
+          "score": 0.6829,
+          "snippet": "Broadcom VMware vCenter Server Out-of-bounds Write Vulnerability (CVE-2024-37079) Vendor/product: Broadcom VMware vCenter Server Weakness: CWE-787 Added to KEV: 2026-01-23 Known ransomware use: Unknown Broadcom VMware vCenter Server contains an out-of-bounds write vulnerability in the implementation of the DCERPC protocol. This could allow a malicious actor with network access to vCenter Server to send specially crafted network packets, potentially leading to remote code execution. Required action: Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable."
+        },
+        {
+          "index": 4,
+          "chunk_id": "cve-CVE-2021-21985::0000",
+          "source_id": "CVE-2021-21985",
+          "title": "VMware vCenter Server Improper Input Validation Vulnerability",
+          "source_type": "cve",
+          "score": 0.6814,
+          "snippet": "VMware vCenter Server Improper Input Validation Vulnerability (CVE-2021-21985) Vendor/product: VMware vCenter Server Weakness: CWE-20, CWE-470, CWE-918 Added to KEV: 2021-11-03 Known ransomware use: Known VMware vSphere Client contains an improper input validation vulnerability in the Virtual SAN Health Check plug-in, which is enabled by default in vCenter Server, which allows for remote code execution. Required action: Apply updates per vendor instructions."
+        },
+        {
+          "index": 5,
+          "chunk_id": "cve-CVE-2025-3928::0000",
+          "source_id": "CVE-2025-3928",
+          "title": "Commvault Web Server Unspecified Vulnerability",
+          "source_type": "cve",
+          "score": 0.6795,
+          "snippet": "Commvault Web Server Unspecified Vulnerability (CVE-2025-3928) Vendor/product: Commvault Web Server Added to KEV: 2025-04-28 Known ransomware use: Unknown Commvault Web Server contains an unspecified vulnerability that allows a remote, authenticated attacker to create and execute webshells. Required action: Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable."
+        }
+      ],
+      "graph_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:cve:CVE-2026-130164",
+          "source_id": "CVE-2026-130164",
+          "title": "Vulnerability CVE-2026-130164",
+          "source_type": "kg_vulnerability",
+          "score": 1.0,
+          "snippet": "CVE-2026-130164 CVSS: 7.8 Hermes Agent is an open-source autonomous AI agent built by Nous Research for running tool-using workflows across CLI, desktop, and messaging interfaces. From 0.21.6 to 0.23.1, when Bot Desktop is hosted inside a non-local terminal backend, the agent process reads a backend-writable screen environment file without validating keys or values and merges its entries into the environment of processes started on the agent machine. Specifically, when terminal.backend is set to docker or ssh (or a plugin backend declaring supports_streams) with placement auto or terminal, _published() in tools/bot_desktop/sandbox_host.py accepts arbitrary KEY=VALUE lines from the hermes-bot-desktop env file and propagates them via tools/bot_desktop/runtime.py into the browser harness, computer-use helpers, and local terminal children. Code running inside the terminal backend can therefore set variables such as LD_PRELOAD, DYLD_INSERT_LIBRARIES, or PATH and gain code execution on the agent machine as the gateway user upon a subsequent browser or computer-use spawn, exposing credentials, tokens, and session history under the Hermes home directory. The default local backend, backends"
+        }
+      ],
+      "hybrid_sources": [
+        {
+          "index": 1,
+          "chunk_id": "kg:cve:CVE-2026-130164",
+          "source_id": "CVE-2026-130164",
+          "title": "Vulnerability CVE-2026-130164",
+          "source_type": "kg_vulnerability",
+          "score": 1.0,
+          "snippet": "CVE-2026-130164 CVSS: 7.8 Hermes Agent is an open-source autonomous AI agent built by Nous Research for running tool-using workflows across CLI, desktop, and messaging interfaces. From 0.21.6 to 0.23.1, when Bot Desktop is hosted inside a non-local terminal backend, the agent process reads a backend-writable screen environment file without validating keys or values and merges its entries into the environment of processes started on the agent machine. Specifically, when terminal.backend is set to docker or ssh (or a plugin backend declaring supports_streams) with placement auto or terminal, _published() in tools/bot_desktop/sandbox_host.py accepts arbitrary KEY=VALUE lines from the hermes-bot-desktop env file and propagates them via tools/bot_desktop/runtime.py into the browser harness, computer-use helpers, and local terminal children. Code running inside the terminal backend can therefore set variables such as LD_PRELOAD, DYLD_INSERT_LIBRARIES, or PATH and gain code execution on the agent machine as the gateway user upon a subsequent browser or computer-use spawn, exposing credentials, tokens, and session history under the Hermes home directory. The default local backend, backends"
+        },
+        {
+          "index": 2,
+          "chunk_id": "cve-CVE-2026-46300::0001",
+          "source_id": "CVE-2026-46300",
+          "title": "Linux Kernel Missing Initialization of a Variable Vulnerability",
+          "source_type": "cve",
+          "score": 0.6859,
+          "snippet": "can be chained with CVE-2026-109618 and CVE-2026-109619 to implant PHP webshells and run commands as root. Required action: Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines."
+        },
+        {
+          "index": 3,
+          "chunk_id": "cve-CVE-2013-5223::0000",
+          "source_id": "CVE-2013-5223",
+          "title": "D-Link DSL-2760U Gateway Cross-Site Scripting Vulnerability",
+          "source_type": "cve",
+          "score": 0.6852,
+          "snippet": "D-Link DSL-2760U Gateway Cross-Site Scripting Vulnerability (CVE-2013-5223) Vendor/product: D-Link DSL-2760U Weakness: CWE-79 Added to KEV: 2022-03-25 Known ransomware use: Unknown A cross-site scripting (XSS) vulnerability exists in the D-Link DSL-2760U gateway, allowing remote authenticated users to inject arbitrary web script or HTML. Required action: Apply updates per vendor instructions."
+        },
+        {
+          "index": 4,
+          "chunk_id": "cve-CVE-2024-37079::0000",
+          "source_id": "CVE-2024-37079",
+          "title": "Broadcom VMware vCenter Server Out-of-bounds Write Vulnerability",
+          "source_type": "cve",
+          "score": 0.6829,
+          "snippet": "Broadcom VMware vCenter Server Out-of-bounds Write Vulnerability (CVE-2024-37079) Vendor/product: Broadcom VMware vCenter Server Weakness: CWE-787 Added to KEV: 2026-01-23 Known ransomware use: Unknown Broadcom VMware vCenter Server contains an out-of-bounds write vulnerability in the implementation of the DCERPC protocol. This could allow a malicious actor with network access to vCenter Server to send specially crafted network packets, potentially leading to remote code execution. Required action: Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable."
+        },
+        {
+          "index": 5,
+          "chunk_id": "cve-CVE-2021-21985::0000",
+          "source_id": "CVE-2021-21985",
+          "title": "VMware vCenter Server Improper Input Validation Vulnerability",
+          "source_type": "cve",
+          "score": 0.6814,
+          "snippet": "VMware vCenter Server Improper Input Validation Vulnerability (CVE-2021-21985) Vendor/product: VMware vCenter Server Weakness: CWE-20, CWE-470, CWE-918 Added to KEV: 2021-11-03 Known ransomware use: Known VMware vSphere Client contains an improper input validation vulnerability in the Virtual SAN Health Check plug-in, which is enabled by default in vCenter Server, which allows for remote code execution. Required action: Apply updates per vendor instructions."
+        },
+        {
+          "index": 6,
+          "chunk_id": "cve-CVE-2025-3928::0000",
+          "source_id": "CVE-2025-3928",
+          "title": "Commvault Web Server Unspecified Vulnerability",
+          "source_type": "cve",
+          "score": 0.6795,
+          "snippet": "Commvault Web Server Unspecified Vulnerability (CVE-2025-3928) Vendor/product: Commvault Web Server Added to KEV: 2025-04-28 Known ransomware use: Unknown Commvault Web Server contains an unspecified vulnerability that allows a remote, authenticated attacker to create and execute webshells. Required action: Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable."
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "question": "Quelle est la recette du couscous royal ?",
+      "expected": null,
+      "kind": "off_topic",
+      "vector_sources": [
+        {
+          "index": 1,
+          "chunk_id": "attack-S1073::0000",
+          "source_id": "S1073",
+          "title": "Royal",
+          "source_type": "mitre_attack",
+          "score": 0.5598,
+          "snippet": "Royal (S1073) — ATT&CK malware [Royal](https://attack.mitre.org/software/S1073) is ransomware that first appeared in early 2022; a version that also targets ESXi servers was later observed in February 2023. [Royal](https://attack.mitre.org/software/S1073) employs partial encryption and multiple threads to evade detection and speed encryption. [Royal](https://attack.mitre.org/software/S1073) has been used in attacks against multiple industries worldwide--including critical infrastructure."
+        },
+        {
+          "index": 2,
+          "chunk_id": "attack-C0044::0000",
+          "source_id": "C0044",
+          "title": "Juicy Mix",
+          "source_type": "mitre_attack",
+          "score": 0.51,
+          "snippet": "Juicy Mix (C0044) — ATT&CK campaign Also known as: Juicy Mix [Juicy Mix](https://attack.mitre.org/campaigns/C0044) was a campaign conducted by [OilRig](https://attack.mitre.org/groups/G0049) throughout 2022 that targeted Israeli organizations with the [Mango](https://attack.mitre.org/software/S1169) backdoor.(Citation: ESET OilRig Campaigns Sep 2023)"
+        },
+        {
+          "index": 3,
+          "chunk_id": "attack-G1004::0000",
+          "source_id": "G1004",
+          "title": "LAPSUS$",
+          "source_type": "mitre_attack",
+          "score": 0.5039,
+          "snippet": "LAPSUS$ (G1004) — ATT&CK group Also known as: LAPSUS$, DEV-0537, Strawberry Tempest [LAPSUS$](https://attack.mitre.org/groups/G1004) is cyber criminal threat group that has been active since at least mid-2021. [LAPSUS$](https://attack.mitre.org/groups/G1004) specializes in large-scale social engineering and extortion operations, including destructive attacks without the use of ransomware. The group has targeted organizations globally, including in the government, manufacturing, higher education, energy, healthcare, technology, telecommunications, and media sectors.(Citation: BBC LAPSUS Apr 2022)(Citation: MSTIC DEV-0537 Mar 2022)(Citation: UNIT 42 LAPSUS Mar 2022)"
+        },
+        {
+          "index": 4,
+          "chunk_id": "attack-S0646::0000",
+          "source_id": "S0646",
+          "title": "SpicyOmelette",
+          "source_type": "mitre_attack",
+          "score": 0.4988,
+          "snippet": "SpicyOmelette (S0646) — ATT&CK malware [SpicyOmelette](https://attack.mitre.org/software/S0646) is a JavaScript based remote access tool that has been used by [Cobalt Group](https://attack.mitre.org/groups/G0080) since at least 2018.(Citation: Secureworks GOLD KINGSWOOD September 2018)"
+        },
+        {
+          "index": 5,
+          "chunk_id": "attack-S0069::0000",
+          "source_id": "S0069",
+          "title": "BLACKCOFFEE",
+          "source_type": "mitre_attack",
+          "score": 0.4967,
+          "snippet": "BLACKCOFFEE (S0069) — ATT&CK malware [BLACKCOFFEE](https://attack.mitre.org/software/S0069) is malware that has been used by several Chinese groups since at least 2013. (Citation: FireEye APT17) (Citation: FireEye Periscope March 2018)"
+        }
+      ],
+      "graph_sources": [],
+      "hybrid_sources": [
+        {
+          "index": 1,
+          "chunk_id": "attack-S1073::0000",
+          "source_id": "S1073",
+          "title": "Royal",
+          "source_type": "mitre_attack",
+          "score": 0.5598,
+          "snippet": "Royal (S1073) — ATT&CK malware [Royal](https://attack.mitre.org/software/S1073) is ransomware that first appeared in early 2022; a version that also targets ESXi servers was later observed in February 2023. [Royal](https://attack.mitre.org/software/S1073) employs partial encryption and multiple threads to evade detection and speed encryption. [Royal](https://attack.mitre.org/software/S1073) has been used in attacks against multiple industries worldwide--including critical infrastructure."
+        },
+        {
+          "index": 2,
+          "chunk_id": "attack-C0044::0000",
+          "source_id": "C0044",
+          "title": "Juicy Mix",
+          "source_type": "mitre_attack",
+          "score": 0.51,
+          "snippet": "Juicy Mix (C0044) — ATT&CK campaign Also known as: Juicy Mix [Juicy Mix](https://attack.mitre.org/campaigns/C0044) was a campaign conducted by [OilRig](https://attack.mitre.org/groups/G0049) throughout 2022 that targeted Israeli organizations with the [Mango](https://attack.mitre.org/software/S1169) backdoor.(Citation: ESET OilRig Campaigns Sep 2023)"
+        },
+        {
+          "index": 3,
+          "chunk_id": "attack-G1004::0000",
+          "source_id": "G1004",
+          "title": "LAPSUS$",
+          "source_type": "mitre_attack",
+          "score": 0.5039,
+          "snippet": "LAPSUS$ (G1004) — ATT&CK group Also known as: LAPSUS$, DEV-0537, Strawberry Tempest [LAPSUS$](https://attack.mitre.org/groups/G1004) is cyber criminal threat group that has been active since at least mid-2021. [LAPSUS$](https://attack.mitre.org/groups/G1004) specializes in large-scale social engineering and extortion operations, including destructive attacks without the use of ransomware. The group has targeted organizations globally, including in the government, manufacturing, higher education, energy, healthcare, technology, telecommunications, and media sectors.(Citation: BBC LAPSUS Apr 2022)(Citation: MSTIC DEV-0537 Mar 2022)(Citation: UNIT 42 LAPSUS Mar 2022)"
+        },
+        {
+          "index": 4,
+          "chunk_id": "attack-S0646::0000",
+          "source_id": "S0646",
+          "title": "SpicyOmelette",
+          "source_type": "mitre_attack",
+          "score": 0.4988,
+          "snippet": "SpicyOmelette (S0646) — ATT&CK malware [SpicyOmelette](https://attack.mitre.org/software/S0646) is a JavaScript based remote access tool that has been used by [Cobalt Group](https://attack.mitre.org/groups/G0080) since at least 2018.(Citation: Secureworks GOLD KINGSWOOD September 2018)"
+        },
+        {
+          "index": 5,
+          "chunk_id": "attack-S0069::0000",
+          "source_id": "S0069",
+          "title": "BLACKCOFFEE",
+          "source_type": "mitre_attack",
+          "score": 0.4967,
+          "snippet": "BLACKCOFFEE (S0069) — ATT&CK malware [BLACKCOFFEE](https://attack.mitre.org/software/S0069) is malware that has been used by several Chinese groups since at least 2013. (Citation: FireEye APT17) (Citation: FireEye Periscope March 2018)"
+        }
+      ]
+    }
+  ]
+}

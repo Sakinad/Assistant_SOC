@@ -92,7 +92,30 @@ Index vectoriel : 7 148 vecteurs, `BAAI/bge-small-en-v1.5`.
 `hit@5` : vectoriel **1/5**, hybride **5/5**. Top-1 : 0 → 4. Quatre sondes sur
 cinq sont récupérées par le graphe, la cinquième reste au vectoriel comme prévu.
 
-## 8. Limites assumées
+## 8. Accélérer l'évaluation avec un GPU (Colab)
+
+Vingt-quatre générations sur CPU prennent une vingtaine de minutes, pour un
+résultat qui ne dépend pas du matériel. La parade : **séparer le retrieval de la
+génération**.
+
+| Étape | Où | Durée |
+|---|---|---|
+| Retrieval (Chroma 7 148 vecteurs + Neo4j) | local, figé une fois | quelques secondes |
+| Génération (Qwen2.5-1.5B-Instruct) | Colab T4, `float16` | ~2 minutes |
+
+```bash
+python scripts/export_retrieval_snapshot.py   # -> results/week5_retrieval_snapshot.json
+```
+
+Puis `notebooks/week5_four_configs_colab.ipynb` rejoue les quatre configurations
+sur ces passages figés. Le prompt, la validation des citations et le garde-fou de
+refus viennent du paquet `cybersoc` réel — ce n'est pas une réimplémentation.
+
+**Limite assumée** : l'instantané fige l'index et le graphe à une date. Si le
+corpus ou le KG change, il faut le régénérer, sinon la mesure porte sur l'ancien
+état.
+
+## 9. Limites assumées
 
 - Le graphe n'intervient que sur identifiant explicite. Une question du type
   « la faille du serveur de facturation » ne donne rien côté graphe.

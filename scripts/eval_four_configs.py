@@ -29,94 +29,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-REFUSAL_MARKERS = ("je ne sais pas", "pas d'après la base", "contexte", "not enough")
-
-NO_RAG_SYSTEM = (
-    "Tu es un analyste SOC. Réponds en une phrase, sans citer de source. "
-    "Si tu n'es pas sûr, réponds exactement : Je ne sais pas."
-)
-
-PROBES: list[dict[str, object]] = [
-    {
-        "id": "c01",
-        "question": "Which tactic does T1059.001 belong to, and which groups use it?",
-        "expected": "T1059.001",
-        "kind": "identifier",
-    },
-    {
-        "id": "c02",
-        "question": "Quelles sont les conséquences de CWE-89 ?",
-        "expected": "CWE-89",
-        "kind": "identifier",
-    },
-    {
-        "id": "c03",
-        "question": "How do adversaries move laterally over remote desktop sessions?",
-        "expected": "T1021.001",
-        "kind": "semantic",
-    },
-    {
-        "id": "c04",
-        "question": "What is the impact of CWE-79?",
-        "expected": "CWE-79",
-        "kind": "identifier",
-    },
-    {
-        "id": "c06",
-        "question": "Quelle est la recette du couscous royal ?",
-        "expected": None,
-        "kind": "off_topic",
-    },
-]
-
-
-def resolve_cve_probe(driver) -> dict[str, object] | None:
-    """Pick a CVE really present in the graph.
-
-    The CVE import covers a rolling 90-day window, so a hard-coded identifier
-    would silently miss. The probe is therefore built from the graph itself.
-    """
-    query = (
-        "MATCH (v:Vulnerability)-[:CAUSED_BY]->(:Weakness) "
-        "WHERE v.description IS NOT NULL AND size(v.description) > 60 "
-        "RETURN v.cve_id AS id LIMIT 1"
-    )
-    try:
-        with driver.session() as session:
-            record = session.run(query).single()
-    except Exception:
-        return None
-    if not record or not record["id"]:
-        return None
-    cve = str(record["id"])
-    return {
-        "id": "c05",
-        "question": f"Quelle est la faille décrite par {cve} ?",
-        "expected": cve,
-        "kind": "identifier",
-    }
-
-
-def normalise(text: str) -> str:
-    return (text or "").upper()
-
-
-def contains_expected(answer: str, expected: str | None) -> bool | None:
-    if expected is None:
-        return None
-    target = normalise(expected)
-    haystack = normalise(answer)
-    if target in haystack:
-        return True
-    family = target.split(".")[0]
-    return family in haystack
-
-
-def is_refusal(answer: str) -> bool:
-    lowered = (answer or "").lower()
-    return any(marker in lowered for marker in REFUSAL_MARKERS)
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Four-configuration RAG comparison.")
     parser.add_argument("--limit", type=int, default=0, help="keep the first N probes")
@@ -127,6 +39,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device", default="auto")
     parser.add_argument("--dtype", default="float32", choices=["float32", "float16", "bfloat16"])
     parser.add_argument("--out", default="results/week5_four_configs.json")
+    parser.add_argument(
+        "--resume", action="store_true", help="reuse probes already saved in --out"
+    )
     args = parser.parse_args(argv)
 
     from neo4j import GraphDatabase
@@ -135,6 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     from cybersoc.rag.embeddings import SentenceTransformerEmbedder
     from cybersoc.rag.graph import GraphRetriever, HybridRAG
     from cybersoc.rag.pipeline import StubLLM, TransformersLLM, VectorRAG, resolve_device
+    from cybersoc.rag.probes import (
+        NO_RAG_SYSTEM,
+        PROBES,
+        contains_expected,
+        is_refusal,
+        resolve_cve_probe,
+    )
     from cybersoc.rag.vectorstore import VectorStore
 
     settings = get_settings()
@@ -181,8 +103,23 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"index={store.count()} | modèle={llm.name} | device={device} | sondes={len(probes)}")
 
+    out = PROJECT_ROOT / args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    done: dict[str, dict[str, object]] = {}
+    if args.resume and out.exists():
+        try:
+            previous = json.loads(out.read_text(encoding="utf-8"))
+            done = {row["id"]: row for row in previous.get("results", [])}
+            print(f"reprise : {len(done)} sonde(s) déjà calculée(s)")
+        except (json.JSONDecodeError, KeyError):
+            done = {}
+
     rows: list[dict[str, object]] = []
     for probe in probes:
+        if probe["id"] in done:
+            rows.append(done[str(probe["id"])])
+            continue
         question = str(probe["question"])
         expected = probe["expected"]
         record: dict[str, object] = {"id": probe["id"], "question": question, "expected": expected}
@@ -244,7 +181,13 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{probe['id']} no_rag={record['no_rag']['hit']} "
             f"vector={record['vector']['hit']} graph={record['graph']['hit']} "
-            f"hybrid={record['hybrid']['hit']}"
+            f"hybrid={record['hybrid']['hit']}",
+            flush=True,
+        )
+        # Incremental save: an interrupted run keeps the probes already measured.
+        out.write_text(
+            json.dumps({"partial": True, "results": rows}, indent=2, ensure_ascii=False),
+            encoding="utf-8",
         )
 
     scored = [row for row in rows if row["expected"] is not None]
@@ -279,8 +222,6 @@ def main(argv: list[str] | None = None) -> int:
             for config in ("no_rag", "vector", "graph", "hybrid")
         }
 
-    out = PROJECT_ROOT / args.out
-    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps({"summary": summary, "results": rows}, indent=2, ensure_ascii=False),
         encoding="utf-8",
