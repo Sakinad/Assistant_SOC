@@ -113,12 +113,13 @@ RAG.
 1. **Le graphe seul est la meilleure configuration et la plus rapide.** Une
    requête par clé coûte 1,4 s, contre 3,2 s pour le vectoriel : pas d'embedding
    de la question à calculer.
-2. **Le vectoriel tombe à 40 %, en dessous du No-RAG.** Ce n'est pas une erreur
-   de génération mais un échec de *retrieval* : le bon passage n'est pas dans le
-   top-5, le prompt interdit d'inventer, donc le système refuse. Les 2 refus sont
-   le garde-fou qui fonctionne correctement sur une recherche qui échoue.
-   La cause est connue depuis la semaine 3 : questions en français contre corpus
-   anglais indexé par `bge-small-en`.
+2. **Le vectoriel tombe à 40 %, en dessous du No-RAG.** Les 2 refus ne sont pas
+   des erreurs de génération mais des échecs de *retrieval* : le bon passage
+   n'arrive pas dans le top-5, le prompt interdit d'inventer, donc le système
+   refuse. Le garde-fou fonctionne — c'est la recherche en amont qui manque.
+   Hypothèse principale, à confirmer sonde par sonde : plusieurs questions sont
+   en français alors que le corpus et l'embedding (`bge-small-en`) sont anglais,
+   et un identifiant n'a pas de traduction.
 3. **Le No-RAG à 60 % est le résultat le plus instructif.** Le modèle restitue de
    mémoire les identifiants les plus célèbres (ATT&CK, CWE classiques). Ce n'est
    pas une victoire : une réponse exacte sans preuve n'est pas exploitable dans un
@@ -126,10 +127,11 @@ RAG.
    — c'est précisément ce que teste la sonde `c05`. Il illustre aussi pourquoi la
    mesure seule ne suffit pas : il faut regarder *refus* et *sources*, pas
    seulement l'exactitude.
-4. **L'hybride ne refuse plus jamais** (0 refus) et reste à 80 %. Il égale le
-   graphe sur les identifiants et couvre en plus les questions sans identifiant
-   (`c03`), que le graphe seul ne sait pas traiter — c'est là son intérêt, pas
-   dans le score brut.
+4. **L'hybride ne refuse plus jamais** (0 refus) pour le même score (80 %).
+   Son intérêt ne se lit pas dans ce score : 4 des 5 sondes portent un
+   identifiant, donc le graphe y suffit presque seul. L'hybride est la seule
+   configuration capable de traiter *aussi* une question sans identifiant
+   (`c03`) — le graphe, lui, la refuse par construction, faute de sources.
 
 Chiffres archivés dans `results/week5_four_configs_summary.json` ; les réponses
 texte par sonde restent dans la sortie du notebook Colab.
