@@ -17,8 +17,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import chromadb
-from chromadb.config import Settings as ChromaSettings
+try:  # optional: generation-only environments (Colab) do not need the index
+    import chromadb
+    from chromadb.config import Settings as ChromaSettings
+except ImportError:  # pragma: no cover - exercised only when chromadb is absent
+    chromadb = None  # type: ignore[assignment]
+    ChromaSettings = None  # type: ignore[assignment,misc]
 
 from cybersoc.rag.chunking import Chunk
 from cybersoc.rag.embeddings import Embedder
@@ -53,6 +57,10 @@ class VectorStore:
         *,
         batch_size: int = 128,
     ) -> None:
+        if chromadb is None:  # pragma: no cover - depends on the environment
+            raise RuntimeError(
+                "chromadb is required for the vector store: pip install chromadb"
+            )
         self.path = Path(path).expanduser()
         self.path.mkdir(parents=True, exist_ok=True)
         self.collection_name = collection

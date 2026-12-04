@@ -328,6 +328,25 @@ class VectorRAG:
     ) -> RagAnswer:
         started = time.perf_counter()
         sources = self.retrieve(question, top_k=top_k)
+        return self.answer_from_sources(
+            question, sources, max_new_tokens=max_new_tokens, started=started
+        )
+
+    def answer_from_sources(
+        self,
+        question: str,
+        sources: Sequence[Source],
+        *,
+        max_new_tokens: int = DEFAULT_MAX_TOKENS,
+        started: float | None = None,
+    ) -> RagAnswer:
+        """Generate a cited answer from sources retrieved elsewhere.
+
+        Used by the graph and hybrid retrievers (week 5): they produce the same
+        :class:`Source` objects, so the prompt, the citation validation and the
+        refusal guard are shared instead of duplicated.
+        """
+        started = time.perf_counter() if started is None else started
 
         if not sources:
             return RagAnswer(
