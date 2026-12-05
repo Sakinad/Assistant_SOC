@@ -17,7 +17,14 @@ LOGIN_RULE_ID = "5501"   # "PAM: Login session opened" -> relation LOGGED_INTO
 TECH_ALIASES = {
     "T1562.001": "T1685",   # Disable or Modify Tools
 }
-
+# Criticité des machines (low | medium | high | critical).
+# Mêmes valeurs que les mocks de Chayma (src/cybersoc/agents/mocks.py).
+HOST_CRITICALITY = {
+    "victime-ubuntu": "medium",
+    "web-01": "high",
+    "srv-db01": "critical",
+    "DC01": "critical",
+}
 
 def is_internal(ip):
     try:
@@ -104,6 +111,10 @@ def main():
         s.run("UNWIND $rows AS r "
               "MATCH (u:User {username:r.user}), (h:Host {hostname:r.host}) "
               "MERGE (u)-[:LOGGED_INTO]->(h)", rows=login_links)
+        
+        s.run("UNWIND $rows AS r MATCH (h:Host {hostname:r.host}) "
+              "SET h.criticality = r.level",
+              rows=[{"host": h, "level": lvl} for h, lvl in HOST_CRITICALITY.items()])
         counts = {k: s.run(q).single()["c"] for k, q in {
             "Alert": "MATCH (n:Alert) RETURN count(n) AS c",
             "Host": "MATCH (n:Host) RETURN count(n) AS c",
