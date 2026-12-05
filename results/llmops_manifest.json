@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-12-05T11:56:55+00:00",
+  "prompts": [
+    {
+      "name": "rag_answer",
+      "version": 1,
+      "label": "rag_answer@v1",
+      "sha256": "18e023e1bc06e668a647225c33a6089e8c4f0cb90f45547f0a863549c263518c",
+      "description": "Prompt de r\u00e9ponse cit\u00e9e du Vector-RAG (semaine 4), extrait en fichier pour \u00eatre versionn\u00e9.",
+      "path": "prompts/rag_answer_v1.md"
+    },
+    {
+      "name": "triage_system",
+      "version": "v2-explanation",
+      "label": "triage_system@v2-explanation",
+      "sha256": "1ece4c236952c2598b4ac022ac28ef38674d6e5c7d85af12e585453a5489e134",
+      "path": "src/cybersoc/agents/triage.py",
+      "description": "Prompt de triage (constante Python, non deplacee)."
+    }
+  ],
+  "datasets": {
+    "generated_at": "2026-12-05T11:56:52+00:00",
+    "files": [
+      {
+        "path": "results/week2_eval_seed.jsonl",
+        "sha256": "a030535ef5c64bace833b3f5f48f3fa4fc1b0ac5814106589084e3a72d398ff6",
+        "bytes": 18180,
+        "lines": 45
+      },
+      {
+        "path": "results/week5_retrieval_snapshot.json",
+        "sha256": "70d5a36b0fb4ee05c67232b11567c6924a36b139e069fd38fd6fbabf54d872b1",
+        "bytes": 51697,
+        "lines": 690
+      },
+      {
+        "path": "results/week5_four_configs_summary.json",
+        "sha256": "80289a6a7271e5e7908e4a19563287b97b74ee018b71df750cc93045520eaa83",
+        "bytes": 1122,
+        "lines": 54
+      }
+    ],
+    "total_bytes": 70999,
+    "total_lines": 789,
+    "missing": [],
+    "digest": "8a8ecbef60f2e91b68bb9b39bf8da62f67cf089d491b9a246d5aa69232f94225"
+  },
+  "models": {
+    "slm": {
+      "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+      "revision": "main",
+      "dtype": "float16",
+      "quantization": null,
+      "adapter": null,
+      "label": "Qwen/Qwen2.5-1.5B-Instruct@main[float16]"
+    },
+    "embedder": {
+      "model_id": "BAAI/bge-small-en-v1.5",
+      "revision": "main",
+      "dtype": null,
+      "quantization": null,
+      "adapter": null,
+      "label": "BAAI/bge-small-en-v1.5@main"
+    }
+  },
+  "tracking": {
+    "tracking_uri": "sqlite:///mlruns/mlflow.db",
+    "experiment": "cybersoc-llmops",
+    "experiment_id": "2",
+    "run_id": "101248b840994b82aeb5fd9b1ae44bd7"
+  }
+}
