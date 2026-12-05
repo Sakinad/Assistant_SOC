@@ -114,31 +114,21 @@ La classe `HFModel` de `evaluate.py` a une autre signature (`generate(system, us
 c'est un outil de benchmark, les agents ne l'utilisent pas. Un client HTTP vers le modèle de Fati (vLLM sur Colab ou Kaggle, semaine 7)
 implémentera `LLM` ; d'ici là, un `LLM` simulé qui renvoie le JSON de la section 4.
 
-## 7. Requêtes KG proposées (à valider avec Karima)
+## 7. Requêtes KG (catalogue de l'agent KG)
 
-État de la branche `feature/kg` : scripts d'import (`import_alerts.py`, `import_cve_cwe.py`, `import_attack.py`, `check_graph.py`),
-mais pas encore de module de requêtes ni de Graph-RAG. Requêtes paramétrées, en lecture seule, écrites d'après `docs/kg_schema.md` :
+Source de vérité : `KG_QUERIES` dans `src/cybersoc/agents/kg_agent.py`. Quatre requêtes nommées, paramétrées et en lecture seule ; l'agent
+n'écrit jamais de Cypher. Elles suivent `docs/kg_schema.md` et sont **à valider avec Karima** sur un graphe réel.
 
-```cypher
-// alertes liées par une même IP
-MATCH (a:Alert {alert_id:$id})-[:INVOLVES]->(ip:IP)<-[:INVOLVES]-(o:Alert)
-WHERE o.alert_id <> $id
-RETURN o.alert_id, o.rule_desc, o.timestamp ORDER BY o.timestamp DESC LIMIT 20
-
-// technique et tactique de l'alerte
-MATCH (a:Alert {alert_id:$id})-[:MAPPED_TO]->(t:Technique)-[:PART_OF]->(c:Tactic)
-RETURN t.attack_id, t.name, c.name
-
-// groupes d'attaquants qui utilisent la technique
-MATCH (g:IntrusionSet)-[:USES]->(t:Technique {attack_id:$tid}) RETURN g.name LIMIT 10
-
-// vulnérabilités de l'hôte
-MATCH (a:Alert {alert_id:$id})-[:TRIGGERED_ON]->(h:Host)-[:HAS_VULNERABILITY]->(v:Vulnerability)
-RETURN v.cve_id, v.cvss
-```
+| Requête | Paramètre | Résultat |
+|---|---|---|
+| `technique_and_tactic` | `alert_id` | `attack_id`, `name`, `tactics` |
+| `groups_using_technique` | `attack_id` | `name` |
+| `related_alerts_by_ip` | `alert_id` | `alert_id`, `rule_id`, `rule_desc`, `timestamp`, `ip` (même IP source, rôle `src`) |
+| `host_vulnerabilities` | `alert_id` | `hostname`, `cve_id`, `cvss` |
 
 Attention aux identifiants renommés : l'import remplace certains anciens identifiants Wazuh (`TECH_ALIASES`, par exemple
-`T1562.001` vers `T1685`). Pour `$tid`, utiliser le `attack_id` renvoyé par la deuxième requête, **pas** `mitre_technique` de l'alerte.
+`T1562.001` vers `T1685`). L'agent utilise donc l'`attack_id` renvoyé par `technique_and_tactic`, **pas** `mitre_technique` de l'alerte.
+Branche `feature/kg` : scripts d'import (`import_alerts.py`, `import_cve_cwe.py`, `check_graph.py`), pas encore de module de requêtes.
 
 ## 8. Action de réponse (agent de réponse vers approbation puis bac à sable)
 
