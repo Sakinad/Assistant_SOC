@@ -1,0 +1,127 @@
+{
+  "alert_id": "lab-5760",
+  "triage": {
+    "category": "brute_force",
+    "severity": "medium",
+    "mitre": "T1110"
+  },
+  "investigation": {
+    "iterations": 4,
+    "stop_reason": "finished",
+    "findings": [
+      "Tool get_related_alerts unavailable: unknown alert_id lab-5760.",
+      "IP 192.168.56.20: internal address, no external reputation available.",
+      "16 log line(s) match '192.168.56.20' between 2026-11-11T20:48:33.136+0000 and 2026-11-11T20:49:43.136+0000; 16 returned.",
+      "User root: 17 alert(s): sshd: authentication failed x15; sshd: authentication success x1; Successful sudo to ROOT executed x1.",
+      "Investigation summary: 4 tool attempt(s), 3 succeeded, stopped: finished."
+    ]
+  },
+  "trace": {
+    "span_count": 7,
+    "total_ms": 47.44,
+    "spans": [
+      {
+        "name": "agent.triage",
+        "duration_ms": 36.89,
+        "depth": 1,
+        "seq": 1,
+        "attributes": {
+          "alert_id": "lab-5760",
+          "model": "stub-triage",
+          "category": "brute_force",
+          "severity": "medium"
+        },
+        "error": null
+      },
+      {
+        "name": "tool.call",
+        "duration_ms": 0.06,
+        "depth": 2,
+        "seq": 3,
+        "attributes": {
+          "tool": "get_related_alerts",
+          "args": {
+            "alert_id": "lab-5760",
+            "window_minutes": 60
+          },
+          "ok": false,
+          "error": "unknown alert_id lab-5760"
+        },
+        "error": null
+      },
+      {
+        "name": "tool.call",
+        "duration_ms": 0.13,
+        "depth": 2,
+        "seq": 4,
+        "attributes": {
+          "tool": "lookup_ip_reputation",
+          "args": {
+            "ip": "192.168.56.20"
+          },
+          "ok": true,
+          "error": ""
+        },
+        "error": null
+      },
+      {
+        "name": "tool.call",
+        "duration_ms": 0.07,
+        "depth": 2,
+        "seq": 5,
+        "attributes": {
+          "tool": "search_logs",
+          "args": {
+            "query": "192.168.56.20",
+            "hostname": "victime-ubuntu"
+          },
+          "ok": true,
+          "error": ""
+        },
+        "error": null
+      },
+      {
+        "name": "tool.call",
+        "duration_ms": 8.22,
+        "depth": 2,
+        "seq": 6,
+        "attributes": {
+          "tool": "get_user_activity",
+          "args": {
+            "username": "root"
+          },
+          "ok": true,
+          "error": ""
+        },
+        "error": null
+      },
+      {
+        "name": "agent.investigation",
+        "duration_ms": 9.25,
+        "depth": 1,
+        "seq": 2,
+        "attributes": {
+          "alert_id": "lab-5760",
+          "iterations": 4,
+          "stop_reason": "finished",
+          "tool_calls": 4,
+          "evidence": 3
+        },
+        "error": null
+      },
+      {
+        "name": "agent.run",
+        "duration_ms": 47.44,
+        "depth": 0,
+        "seq": 0,
+        "attributes": {
+          "alert_id": "lab-5760",
+          "model": "stub-triage",
+          "category": "brute_force",
+          "stop_reason": "finished"
+        },
+        "error": null
+      }
+    ]
+  }
+}

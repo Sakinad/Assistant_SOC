@@ -1,0 +1,59 @@
+{
+  "experiment": "cybersoc-rag-eval",
+  "experiment_id": "1",
+  "tracking_uri": "sqlite:///mlruns/mlflow.db",
+  "runs": [
+    {
+      "config": "no_rag",
+      "run_id": "7114f028091e41439cce9f4f67c2afb4",
+      "metrics": {
+        "hits": 3.0,
+        "scored_probes": 5.0,
+        "accuracy": 0.6,
+        "accuracy_pct": 60.0,
+        "refusals": 1.0,
+        "avg_latency_ms": 8139.7,
+        "refused_off_topic": 1.0
+      }
+    },
+    {
+      "config": "vector",
+      "run_id": "17ddb2cbd6b7432d8caa92a7106d5162",
+      "metrics": {
+        "hits": 2.0,
+        "scored_probes": 5.0,
+        "accuracy": 0.4,
+        "accuracy_pct": 40.0,
+        "refusals": 2.0,
+        "avg_latency_ms": 3247.6,
+        "refused_off_topic": 1.0
+      }
+    },
+    {
+      "config": "graph",
+      "run_id": "4f6c65a5b4ce4942ae2c4567a1fea63e",
+      "metrics": {
+        "hits": 4.0,
+        "scored_probes": 5.0,
+        "accuracy": 0.8,
+        "accuracy_pct": 80.0,
+        "refusals": 1.0,
+        "avg_latency_ms": 1424.4,
+        "refused_off_topic": 1.0
+      }
+    },
+    {
+      "config": "hybrid",
+      "run_id": "e2fb006dd48a408899d8af420381864f",
+      "metrics": {
+        "hits": 4.0,
+        "scored_probes": 5.0,
+        "accuracy": 0.8,
+        "accuracy_pct": 80.0,
+        "refusals": 0.0,
+        "avg_latency_ms": 2011.0,
+        "refused_off_topic": 1.0
+      }
+    }
+  ]
+}

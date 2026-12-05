@@ -25,26 +25,16 @@ from typing import Any, Protocol
 
 import numpy as np
 
+from cybersoc.llmops.prompts import Prompt, load_prompt
+from cybersoc.llmops.tracing import Tracer
 from cybersoc.rag.embeddings import Embedder
 from cybersoc.rag.vectorstore import RetrievedChunk, VectorStore
 
-SYSTEM_PROMPT = """Tu es un analyste SOC senior. Tu réponds uniquement à partir du \
-CONTEXTE fourni, jamais de ta mémoire.
-
-FORMAT OBLIGATOIRE — chaque phrase se termine par la référence [n] du passage utilisé.
-Exemple de forme attendue (contenu fictif) :
-Question : Comment un attaquant se déplace-t-il latéralement ?
-Réponse : Il réutilise des comptes valides pour ouvrir une session distante [2]. \
-Il peut aussi transférer ses outils vers la cible [3].
-
-Règles :
-1. Trois phrases maximum, pas de préambule, pas de liste à puces.
-2. Chaque phrase contient au moins une référence [n]. Une phrase sans référence est interdite.
-3. Si le contexte ne répond pas à la question, réponds exactement : \
-"Je ne sais pas d'après la base de connaissances." (et rien d'autre)
-4. N'invente jamais d'adresse IP, de hash, d'identifiant CVE, de nom d'outil ou \
-de numéro de technique absent du contexte.
-5. Réponds en français si la question est en français, en anglais sinon."""
+#: Versioned system prompt (week 7). The text lives in ``prompts/rag_answer_v1.md``
+#: so that a change is a reviewed diff; the version and its SHA-256 travel with
+#: every answer (``RagAnswer.prompt_version``) and every tracked run.
+DEFAULT_PROMPT = load_prompt("rag_answer")
+SYSTEM_PROMPT = DEFAULT_PROMPT.text
 
 REFUSAL_FR = "Je ne sais pas d'après la base de connaissances."
 
@@ -83,6 +73,7 @@ class RagAnswer:
     retrieved: int = 0
     latency_ms: float = 0.0
     model: str = ""
+    prompt_version: str = ""
     attributed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
@@ -227,10 +218,14 @@ class VectorRAG:
         top_k: int = 5,
         max_chars_per_source: int = 1200,
         max_context_chars: int = 6000,
+        prompt: Prompt | None = None,
+        tracer: Tracer | None = None,
     ) -> None:
         self._store = store
         self._llm = llm
         self._embedder = embedder
+        self._prompt = prompt or DEFAULT_PROMPT
+        self._tracer = tracer or Tracer(enabled=False)
         self.attribute = attribute
         self.attribute_threshold = attribute_threshold
         self.top_k = top_k
@@ -271,7 +266,7 @@ class VectorRAG:
         context = "\n\n".join(blocks) if blocks else "(contexte vide)"
         user = f"<CONTEXTE>\n{context}\n</CONTEXTE>\n\n<QUESTION>\n{question}\n</QUESTION>"
         return [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": self._prompt.text},
             {"role": "user", "content": user},
         ]
 
@@ -327,7 +322,30 @@ class VectorRAG:
         max_new_tokens: int = DEFAULT_MAX_TOKENS,
     ) -> RagAnswer:
         started = time.perf_counter()
-        sources = self.retrieve(question, top_k=top_k)
+        with self._tracer.span(
+            "rag.retrieve", question=question, top_k=top_k or self.top_k
+        ) as span:
+            sources = self.retrieve(question, top_k=top_k)
+            span["sources"] = len(sources)
+        return self.answer_from_sources(
+            question, sources, max_new_tokens=max_new_tokens, started=started
+        )
+
+    def answer_from_sources(
+        self,
+        question: str,
+        sources: Sequence[Source],
+        *,
+        max_new_tokens: int = DEFAULT_MAX_TOKENS,
+        started: float | None = None,
+    ) -> RagAnswer:
+        """Generate a cited answer from sources retrieved elsewhere.
+
+        Used by the graph and hybrid retrievers (week 5): they produce the same
+        :class:`Source` objects, so the prompt, the citation validation and the
+        refusal guard are shared instead of duplicated.
+        """
+        started = time.perf_counter() if started is None else started
 
         if not sources:
             return RagAnswer(
@@ -337,19 +355,34 @@ class VectorRAG:
                 retrieved=0,
                 latency_ms=round((time.perf_counter() - started) * 1000, 1),
                 model=self._llm.name,
+                prompt_version=self._prompt.label,
             )
 
-        messages = self.build_prompt(question, sources)
-        text = self._llm.generate(messages, max_new_tokens=max_new_tokens).strip()
+        with self._tracer.span(
+            "rag.prompt", prompt=self._prompt.label, sources=len(sources)
+        ) as span:
+            messages = self.build_prompt(question, sources)
+            span["prompt_chars"] = len(messages[-1]["content"])
+
+        with self._tracer.span(
+            "rag.generate", model=self._llm.name, max_new_tokens=max_new_tokens
+        ) as span:
+            text = self._llm.generate(messages, max_new_tokens=max_new_tokens).strip()
+            span["answer_chars"] = len(text)
+
         cited = parse_citations(text)
         attributed = False
         if not cited and self.attribute:
-            text, cited = self._attribute_sentences(text, sources)
-            attributed = bool(cited)
+            with self._tracer.span("rag.attribute", threshold=self.attribute_threshold) as span:
+                text, cited = self._attribute_sentences(text, sources)
+                attributed = bool(cited)
+                span["attributed"] = attributed
 
         valid_range = range(1, len(sources) + 1)
         invalid = [number for number in cited if number not in valid_range]
         answered = bool(cited) and not invalid
+        with self._tracer.span("rag.validate", citations=len(cited), invalid=len(invalid)) as span:
+            span["status"] = "answered" if answered else "refused"
 
         return RagAnswer(
             question=question,
@@ -361,5 +394,6 @@ class VectorRAG:
             retrieved=len(sources),
             latency_ms=round((time.perf_counter() - started) * 1000, 1),
             model=self._llm.name,
+            prompt_version=self._prompt.label,
             attributed=attributed,
         )

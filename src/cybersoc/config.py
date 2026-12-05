@@ -53,7 +53,11 @@ class Settings(BaseSettings):
 
     # --- SLM / LLMOps -----------------------------------------------------
     slm_model_id: str = "Qwen/Qwen2.5-1.5B-Instruct"
-    mlflow_tracking_uri: str = "file:./mlruns"
+    #: SQLite backend: MLflow 3.x rejects the legacy file store by default.
+    #: The database lives in ``mlruns/``, which is git-ignored.
+    mlflow_tracking_uri: str = (
+        f"sqlite:///{(PROJECT_ROOT / 'mlruns' / 'mlflow.db').as_posix()}"
+    )
 
     @property
     def data_dir(self) -> Path:
