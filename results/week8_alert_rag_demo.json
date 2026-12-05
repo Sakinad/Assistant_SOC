@@ -1,0 +1,131 @@
+{
+  "alert_id": "lab-5760",
+  "triage_ok": true,
+  "triage": {
+    "alert_id": "lab-5760",
+    "category": "brute_force",
+    "severity": "medium",
+    "mitre": "T1110",
+    "explanation": "Matched the keyword 'authentication failed' in the alert."
+  },
+  "iterations": 5,
+  "stop_reason": "finished",
+  "findings": [
+    "3 passage(s): T1110 (19.30); T1558.003 (18.35); T1557.001 (17.34)",
+    "Tool get_related_alerts unavailable: unknown alert_id lab-5760.",
+    "IP 192.168.56.20: internal address, no external reputation available.",
+    "16 log line(s) match '192.168.56.20' between 2026-11-11T20:48:33.136+0000 and 2026-11-11T20:49:43.136+0000; 16 returned.",
+    "User root: 17 alert(s): sshd: authentication failed x15; sshd: authentication success x1; Successful sudo to ROOT executed x1.",
+    "Investigation summary: 5 tool attempt(s), 4 succeeded, stopped: finished."
+  ],
+  "evidence": [
+    {
+      "origin": "vector",
+      "ref": "search_knowledge_base#1",
+      "title": "search_knowledge_base",
+      "text": "3 passage(s): T1110 (19.30); T1558.003 (18.35); T1557.001 (17.34)",
+      "score": null,
+      "source_type": "mock",
+      "chunk_id": null
+    },
+    {
+      "origin": "threat_intel",
+      "ref": "lookup_ip_reputation#3",
+      "title": "lookup_ip_reputation",
+      "text": "IP 192.168.56.20: internal address, no external reputation available.",
+      "score": null,
+      "source_type": "mock",
+      "chunk_id": null
+    },
+    {
+      "origin": "logs",
+      "ref": "search_logs#4",
+      "title": "search_logs",
+      "text": "16 log line(s) match '192.168.56.20' between 2026-11-11T20:48:33.136+0000 and 2026-11-11T20:49:43.136+0000; 16 returned.",
+      "score": null,
+      "source_type": "mock",
+      "chunk_id": null
+    },
+    {
+      "origin": "logs",
+      "ref": "get_user_activity#5",
+      "title": "get_user_activity",
+      "text": "User root: 17 alert(s): sshd: authentication failed x15; sshd: authentication success x1; Successful sudo to ROOT executed x1.",
+      "score": null,
+      "source_type": "mock",
+      "chunk_id": null
+    }
+  ],
+  "knowledge": [
+    {
+      "origin": "vector",
+      "ref": "T1110",
+      "title": "Brute Force",
+      "text": "Brute Force (T1110) — ATT&CK technique\nTactics: credential access\nAdversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained.(Citation: TrendMicro Pawn Storm Dec 2020) Without knowledge of the password for an account or set of accounts, an adversary may systematically guess the password using a repetitive or iterative mecha",
+      "score": 19.302,
+      "source_type": "mitre_attack",
+      "chunk_id": "attack-T1110::0000"
+    },
+    {
+      "origin": "vector",
+      "ref": "T1558.003",
+      "title": "Kerberoasting",
+      "text": "Kerberoasting (T1558.003) — ATT&CK technique\nTactics: credential access\nAdversaries may abuse a valid Kerberos ticket-granting ticket (TGT) or sniff network traffic to obtain a ticket-granting service (TGS) ticket that may be vulnerable to [Brute Force](https://attack.mitre.org/techniques/T1110).(Citation: Empire InvokeKerberoast Oct 2016)(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+      "score": 18.347,
+      "source_type": "mitre_attack",
+      "chunk_id": "attack-T1558.003::0000"
+    },
+    {
+      "origin": "vector",
+      "ref": "T1557.001",
+      "title": "Name Resolution Poisoning and SMB Relay",
+      "text": "host, effectively poisoning the service so that the victims will communicate with the adversary controlled system.\n\nIf the requested host belongs to a resource that requires identification/authentication, the username and NTLMv2 hash will then be sent to the adversary controlled system.\n\nThe adversary can then collect the hash information sent over the wire through tools that monitor the ports for",
+      "score": 17.336,
+      "source_type": "mitre_attack",
+      "chunk_id": "attack-T1557.001::0003"
+    }
+  ],
+  "knowledge_backend": "bm25",
+  "corpus": "data/processed/chunks.jsonl",
+  "trace": {
+    "span_count": 3,
+    "total_ms": 16.55,
+    "spans": [
+      {
+        "name": "agent.triage",
+        "duration_ms": 1.72,
+        "depth": 1,
+        "seq": 1,
+        "attributes": {
+          "alert_id": "lab-5760",
+          "model": "stub-triage"
+        },
+        "error": null
+      },
+      {
+        "name": "kb.search",
+        "duration_ms": 9.96,
+        "depth": 1,
+        "seq": 2,
+        "attributes": {
+          "query": "sshd: authentication failed brute force T1110",
+          "top_k": 3,
+          "passages": 3
+        },
+        "error": null
+      },
+      {
+        "name": "alert.run",
+        "duration_ms": 16.55,
+        "depth": 0,
+        "seq": 0,
+        "attributes": {
+          "alert_id": "lab-5760",
+          "category": "brute_force",
+          "knowledge_passages": 3
+        },
+        "error": null
+      }
+    ]
+  }
+}

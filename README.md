@@ -150,7 +150,13 @@ flux dans `docs/agents_workflow.md`. Les démonstrations tournent sans GPU :
 ```bash
 python scripts/agents_triage_demo.py
 python scripts/agents_investigation_demo.py
+python scripts/alert_rag_demo.py          # alerte -> triage -> passages cités
 ```
+
+L'agent d'investigation dispose d'un outil `search_knowledge_base` : la
+recherche documentaire passe par le même protocole que l'API
+(`VectorKnowledgeBase`) ou par un lecteur BM25 hors ligne pour les démos.
+Détail : `docs/integration_rag_agents.md`.
 
 ## Knowledge Graph
 

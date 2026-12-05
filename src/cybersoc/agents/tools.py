@@ -97,7 +97,7 @@ class ToolResult:
     summary: str
     data: Any = None
     error: Optional[str] = None
-    origin: Literal["logs", "threat_intel"] = "logs"
+    origin: Literal["logs", "threat_intel", "vector"] = "logs"
 
 
 # --------------------------------------------------------------------------
