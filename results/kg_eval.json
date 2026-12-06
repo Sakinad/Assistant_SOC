@@ -1,0 +1,63 @@
+{
+  "accuracy": {
+    "tactic": {
+      "n": 12,
+      "correct": 12,
+      "accuracy": 1.0,
+      "ci95": [
+        0.757,
+        1.0
+      ]
+    },
+    "name": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "ci95": [
+        0.676,
+        1.0
+      ]
+    },
+    "parent": {
+      "n": 6,
+      "correct": 6,
+      "accuracy": 1.0,
+      "ci95": [
+        0.61,
+        1.0
+      ]
+    },
+    "groups": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "ci95": [
+        0.676,
+        1.0
+      ]
+    },
+    "alert_technique": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "ci95": [
+        0.676,
+        1.0
+      ]
+    },
+    "TOTAL": {
+      "n": 42,
+      "correct": 42,
+      "accuracy": 1.0,
+      "ci95": [
+        0.916,
+        1.0
+      ]
+    }
+  },
+  "latency": {
+    "mean_ms": 144.6,
+    "median_ms": 27.0,
+    "p95_ms": 253.7
+  }
+}
