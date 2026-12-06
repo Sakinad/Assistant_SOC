@@ -225,7 +225,8 @@ def investigate(
         if result.ok:
             findings.append(_clip(result.summary))
             evidence.append(Evidence(origin=result.origin, ref=f"{tool}#{attempts}", title=tool,
-                                     text=_clip(result.summary), source_type=getattr(toolbox, "source", "tool")))
+                                     text=_clip(result.summary), source_type=getattr(toolbox, "source", "tool"),
+                                     facts=dict(result.facts or {})))
         elif rejected == "not_allowed":
             findings.append(f"Rejected a call to '{sanitize(tool, 60)}': not in the tool allowlist.")
         elif rejected == "duplicate":
