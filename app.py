@@ -3,6 +3,8 @@ import sqlite3
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from auth import verify_user, create_token, decode_token
+from datetime import datetime
+from pydantic import BaseModel
 
 app = FastAPI(title="CyberSOC AI API")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
@@ -63,3 +65,44 @@ def investigate(alert_id: str, user: str = Depends(get_current_user)):
         (alert["hostname"], alert["src_ip"], alert_id),
     )
     return {"alert": alert, "related_events": related}
+
+class ApprovalRequest(BaseModel):
+    decision: str
+    comment: str | None = None
+
+@app.post("/incidents/{alert_id}/approve")
+def approve_incident(
+    alert_id: str,
+    body: ApprovalRequest,
+    user: str = Depends(get_current_user),
+):
+    if body.decision not in ("approved", "rejected"):
+        raise HTTPException(status_code=400, detail="decision doit être 'approved' ou 'rejected'")
+
+    rows = query("SELECT * FROM alerts WHERE alert_id = ?", (alert_id,))
+    if not rows:
+        raise HTTPException(status_code=404, detail="Alerte introuvable")
+
+    db = sqlite3.connect("alerts.db")
+    db.execute(
+        "UPDATE alerts SET approval_status = ?, approved_by = ?, approved_at = ? WHERE alert_id = ?",
+        (body.decision, user, datetime.utcnow().isoformat(), alert_id),
+    )
+    db.commit()
+    db.close()
+
+    log_action(user, f"incident_{body.decision}", alert_id, body.comment or "")   # ← LIGNE AJOUTÉE
+    return {"alert_id": alert_id, "status": body.decision, "by": user}
+
+def log_action(actor, action, alert_id, details=""):
+    db = sqlite3.connect("alerts.db")
+    db.execute(
+        "INSERT INTO audit_log (timestamp, actor, action, alert_id, details) VALUES (?, ?, ?, ?, ?)",
+        (datetime.utcnow().isoformat(), actor, action, alert_id, details),
+    )
+    db.commit()
+    db.close()
+
+@app.get("/audit-log")
+def get_audit_log(limit: int = 100, user: str = Depends(get_current_user)):
+    return query("SELECT * FROM audit_log ORDER BY timestamp DESC LIMIT ?", (limit,))
