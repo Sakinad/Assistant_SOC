@@ -1,4 +1,4 @@
-"""Full SOC workflow (week 5): alert in, approved-or-rejected action and audit trail out.
+"""Full SOC workflow: alert in, approved-or-rejected action, sandbox execution and audit trail out.
 
     triage -> (low risk: close) | investigation -> [rag, kg, extra sources] in parallel
            -> risk -> response -> approval (human, graph pauses) -> execute -> audit
@@ -7,12 +7,17 @@
   State is kept by a checkpointer, so ``start`` and ``resume`` can be separate API requests.
   The default ``MemorySaver`` lives in one process; use a persistent checkpointer for a real deployment.
 * The thread id is the alert id, so the approval route can be ``/incidents/{alert_id}/approval``.
-* ``execute`` is a **dry-run recorder** in week 5: nothing is executed. The sandbox arrives in week 6.
-  It still re-validates the action, as a second barrier after the response agent.
+* ``execute`` re-validates the action (schema, then the policy for *this* alert and risk) and hands it to
+  the executor. With ``SandboxExecutor`` the action is applied to a simulated environment; approval is what
+  lifts ``dry_run``. Without an executor, nothing is applied (dry-run recorder).
+* ``authorize(approver, action)`` can restrict who may approve or undo. The approver identity must come from
+  the API's authentication, never from a free field.
+* ``SOCWorkflow.undo`` reverts a reversible action and records it in the audit trail and the action log.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -25,11 +30,13 @@ from cybersoc.agents.graph_clients import MockGraphClient
 from cybersoc.agents.investigation import Planner, ToolBoxLike, make_investigation_node
 from cybersoc.agents.kg_agent import GraphClient, make_kg_node
 from cybersoc.agents.mocks import MockRetriever, StubTriageLLM
+from cybersoc.agents.policy import check_action_policy
 from cybersoc.agents.rag_agent import Retriever, make_rag_node
 from cybersoc.agents.response import make_response_node
 from cybersoc.agents.risk import make_risk_node
+from cybersoc.agents.sandbox import SandboxExecutor
 from cybersoc.agents.schemas import (
-    DEFAULT_PROTECTED_TARGETS, AgentOutput, Alert, ApprovalDecision, ResponseAction, check_policy,
+    DEFAULT_PROTECTED_TARGETS, AgentOutput, Alert, ApprovalDecision, ResponseAction,
 )
 from cybersoc.agents.state import SOCState
 from cybersoc.agents.tools import MockToolBox
@@ -39,54 +46,96 @@ from cybersoc.agents.triage import LLM, make_triage_node, route_after_triage
 # --------------------------------------------------------------------------
 # Nodes added in week 5
 # --------------------------------------------------------------------------
-def approval_node(state: SOCState) -> dict:
-    """Pause until a human decides. Anything unclear counts as a rejection (fail-safe)."""
-    alert_id = (state.get("alert") or {}).get("alert_id")
-    request = {
-        "type": "approval_request",
-        "alert_id": alert_id,
-        "proposed_action": state.get("proposed_action"),
-        "risk": {k: (state.get("risk") or {}).get(k) for k in ("score", "level", "justification")},
-    }
-    answer = interrupt(request)       # the node restarts from here on resume: no side effect above
-    decision: Optional[ApprovalDecision] = None
-    problem: Optional[str] = None
+Authorizer = Callable[[str, dict], bool]
+
+
+def allowlist(*approvers: str) -> Authorizer:
+    """Authorizer that accepts only the named approvers."""
+    allowed = frozenset(approvers)
+    return lambda approver, action: approver in allowed
+
+
+def _allowed(authorize: Optional[Authorizer], approver: str, action: Optional[dict]) -> bool:
+    if authorize is None:
+        return True
     try:
-        decision = ApprovalDecision.model_validate(answer)
-        if decision.alert_id != alert_id:
-            problem, decision = "approval is for a different alert", None
-    except ValidationError as exc:
-        problem = f"invalid approval payload: {exc.errors()[0]['msg']}"[:200]
-    verdict = decision.decision if decision else "rejected"
-    audit = AgentOutput(
-        agent_name="approval",
-        input={"alert_id": alert_id, "proposed_action": state.get("proposed_action")},
-        output={"decision": verdict, "approver": decision.approver if decision else None,
-                "comment": decision.comment if decision else None, "problem": problem},
-    )
-    return {"approval": verdict, "audit": [audit.model_dump()]}
+        return bool(authorize(approver, action or {}))
+    except Exception:           # an authorizer that fails never grants access
+        return False
 
 
-def make_execute_node(protected_targets: frozenset[str] = DEFAULT_PROTECTED_TARGETS):
+def make_approval_node(executor: Any = None, authorize: Optional[Authorizer] = None):
+    def approval_node(state: SOCState) -> dict:
+        """Pause until a human decides. Anything unclear counts as a rejection (fail-safe)."""
+        alert_id = (state.get("alert") or {}).get("alert_id")
+        raw_action = state.get("proposed_action")
+        preview: Optional[dict] = None
+        try:
+            action = ResponseAction.model_validate(raw_action)
+            preview = (executor.describe(action) if executor is not None
+                       else {"effect": "dry run only: nothing will be applied", "reversible": False,
+                             "environment": "none"})
+        except ValidationError:
+            preview = None
+        request = {
+            "type": "approval_request",
+            "alert_id": alert_id,
+            "proposed_action": raw_action,
+            "preview": preview,
+            "risk": {k: (state.get("risk") or {}).get(k) for k in ("score", "level", "justification")},
+        }
+        answer = interrupt(request)       # the node restarts from here on resume: no side effect above
+        decision: Optional[ApprovalDecision] = None
+        problem: Optional[str] = None
+        try:
+            decision = ApprovalDecision.model_validate(answer)
+            if decision.alert_id != alert_id:
+                problem, decision = "approval is for a different alert", None
+        except ValidationError as exc:
+            problem = f"invalid approval payload: {exc.errors()[0]['msg']}"[:200]
+        verdict = decision.decision if decision else "rejected"
+        if decision and not _allowed(authorize, decision.approver, raw_action):
+            problem, verdict = "approver not authorized", "rejected"
+        audit = AgentOutput(
+            agent_name="approval",
+            input={"alert_id": alert_id, "proposed_action": raw_action},
+            output={"decision": verdict, "approver": decision.approver if decision else None,
+                    "comment": decision.comment if decision else None, "problem": problem},
+        )
+        return {"approval": verdict, "audit": [audit.model_dump()]}
+
+    return approval_node
+
+
+def make_execute_node(executor: Any = None, protected_targets: frozenset[str] = DEFAULT_PROTECTED_TARGETS):
     def execute_node(state: SOCState) -> dict:
         approval, raw = state.get("approval"), state.get("proposed_action")
+        approver = next((a["output"].get("approver") for a in reversed(state.get("audit") or [])
+                         if a.get("agent_name") == "approval"), None) or "unknown"
         result: dict[str, Any]
         if approval != "approved":
             result = {"status": "skipped", "executed": False, "reason": f"approval is {approval!r}"}
         else:
+            action: Optional[ResponseAction] = None
             try:
                 action = ResponseAction.model_validate(raw)        # second barrier before any execution
-                protected = set(protected_targets)
-                if (state.get("alert") or {}).get("dst_ip"):
-                    protected.add(state["alert"]["dst_ip"])
-                violations = check_policy(action, frozenset(protected))
+                violations = check_action_policy(action, state.get("alert") or {}, state.get("risk"), protected_targets)
             except ValidationError as exc:
-                action, violations = None, [f"invalid action: {exc.errors()[0]['msg']}"[:200]]
+                violations = [f"invalid action: {exc.errors()[0]['msg']}"[:200]]
             if violations or action is None:
                 result = {"status": "refused", "executed": False, "reason": "; ".join(violations)}
-            else:
+            elif executor is None:
                 result = {"status": "dry_run_recorded", "executed": False, "action": action.model_dump(),
-                          "note": "week 5: nothing is executed; the sandbox executor comes in week 6"}
+                          "note": "no executor configured: nothing is applied"}
+            else:
+                try:   # approval is what lifts dry_run
+                    record = executor.execute(action.model_copy(update={"dry_run": False}), actor=approver)
+                    result = {"status": record.status, "executed": record.status == "applied",
+                              "environment": record.environment, "record_id": record.record_id,
+                              "reversible": record.reversible, "effect": record.effect,
+                              "action": action.model_dump()}
+                except Exception as exc:          # an executor failure must not break the workflow
+                    result = {"status": "failed", "executed": False, "reason": f"{type(exc).__name__}: {exc}"[:200]}
         audit = AgentOutput(agent_name="execute", input={"approval": approval, "action": raw}, output=result)
         return {"execution_result": result, "audit": [audit.model_dump()]}
 
@@ -110,6 +159,7 @@ def audit_node(state: SOCState) -> dict:
             "proposed_action": action,
             "approval": state.get("approval"),
             "execution": (state.get("execution_result") or {}).get("status"),
+            "record_id": (state.get("execution_result") or {}).get("record_id"),
             "steps": len(state.get("audit") or []),
         },
     )
@@ -130,8 +180,10 @@ class WorkflowRun:
 class SOCWorkflow:
     """Thin wrapper around the compiled graph: start, resume, status."""
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, executor: Any = None, authorize: Optional[Authorizer] = None) -> None:
         self.app = app
+        self.executor = executor
+        self.authorize = authorize
 
     @staticmethod
     def _config(thread_id: str) -> dict:
@@ -159,6 +211,27 @@ class SOCWorkflow:
         return self.status(thread_id)
 
 
+    def undo(self, thread_id: str, actor: str, reason: str = "") -> Any:
+        """Revert the executed action of a finished workflow (sandbox actions that are reversible)."""
+        if self.executor is None:
+            raise ValueError("no executor configured")
+        run = self.status(thread_id)
+        result = run.state.get("execution_result") or {}
+        record_id = result.get("record_id")
+        if not record_id:
+            raise ValueError(f"nothing to undo for {thread_id!r}")
+        if not _allowed(self.authorize, actor, run.state.get("proposed_action")):
+            raise PermissionError(f"{actor!r} is not authorized to undo this action")
+        record = self.executor.undo(record_id, actor)       # raises UndoError when impossible
+        entry = AgentOutput(agent_name="undo", input={"record_id": record_id, "actor": actor, "reason": reason[:200]},
+                            output=record.to_dict())
+        self.app.update_state(self._config(thread_id),
+                              {"audit": [entry.model_dump()],
+                               "execution_result": {**result, "undone": True, "undo_record_id": record.record_id}},
+                              as_node="audit")
+        return record
+
+
 def build_workflow(
     *,
     triage_llm: LLM,
@@ -170,6 +243,8 @@ def build_workflow(
     valid_mitre: Optional[frozenset[str]] = None,
     extra_evidence_nodes: Optional[dict[str, Any]] = None,
     protected_targets: frozenset[str] = DEFAULT_PROTECTED_TARGETS,
+    executor: Any = None,
+    authorize: Optional[Authorizer] = None,
 ) -> SOCWorkflow:
     """Assemble the graph. ``extra_evidence_nodes`` plugs more sources in parallel
     (for example the Threat Intelligence agent) as long as they write to ``evidence``."""
@@ -183,8 +258,8 @@ def build_workflow(
         g.add_node(name, node)
     g.add_node("risk", make_risk_node())
     g.add_node("response", make_response_node(protected_targets))
-    g.add_node("approval", approval_node)
-    g.add_node("execute", make_execute_node(protected_targets))
+    g.add_node("approval", make_approval_node(executor, authorize))
+    g.add_node("execute", make_execute_node(executor, protected_targets))
     g.add_node("close", close_node)
     g.add_node("audit", audit_node)
 
@@ -200,13 +275,15 @@ def build_workflow(
     g.add_edge("execute", "audit")
     g.add_edge("close", "audit")
     g.add_edge("audit", END)
-    return SOCWorkflow(g.compile(checkpointer=checkpointer or MemorySaver()))
+    return SOCWorkflow(g.compile(checkpointer=checkpointer or MemorySaver()), executor, authorize)
 
 
 def build_mock_workflow(**overrides: Any) -> SOCWorkflow:
-    """Everything simulated: no GPU, no index, no Neo4j. Used by the demo and the tests."""
+    """Everything simulated: no GPU, no index, no Neo4j, and a sandbox executor. Used by the demo and the tests.
+    Pass ``executor=None`` for the dry-run recorder."""
     params: dict[str, Any] = dict(triage_llm=StubTriageLLM(), toolbox=MockToolBox(),
-                                  retriever=MockRetriever(), graph_client=MockGraphClient())
+                                  retriever=MockRetriever(), graph_client=MockGraphClient(),
+                                  executor=SandboxExecutor())
     params.update(overrides)
     return build_workflow(**params)
 

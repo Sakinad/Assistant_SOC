@@ -161,8 +161,8 @@ def test_workflow_pauses_for_approval_and_executes_nothing():
     assert run.state.get("approval") is None and run.state.get("execution_result") is None
 
 
-def test_approved_action_is_recorded_as_dry_run():
-    wf = build_mock_workflow()
+def test_without_an_executor_the_approved_action_is_only_recorded_as_dry_run():
+    wf = build_mock_workflow(executor=None)
     wf.start(LAB)
     run = wf.resume(BASE_ID, decision())
     assert run.status == "completed" and run.state["approval"] == "approved"

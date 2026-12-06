@@ -158,7 +158,7 @@ Branche `feature/kg` : scripts d'import (`import_alerts.py`, `import_cve_cwe.py`
   Les adresses privées sont **acceptées** : l'attaquant du laboratoire est en `192.168.56.20`.
 - Autres actions : nom sûr (lettres, chiffres, `.`, `_`, `@`, `-`, 64 caractères maximum).
 - `check_policy()` ajoute les règles métier (cibles protégées, par exemple le manager Wazuh `192.168.56.10`).
-  Prévu en semaine 6 : refuser de bloquer la machine ciblée (`dst_ip`) et exiger que la cible de `block_ip` soit le `src_ip` de l'alerte.
+- `check_action_policy()` (`policy.py`) ajoute les règles du contexte : l'action appartient à l'alerte, sa cible est le champ de l'alerte prévu (`block_ip` : `src_ip` ; `isolate_host` et `collect_logs` : `hostname` ; `disable_user` : `user` ; `create_ticket` : `alert_id`), la machine attaquée (`dst_ip`) n'est jamais visée, et le risque doit atteindre un minimum (`block_ip` et `collect_logs` : medium ; `isolate_host` et `disable_user` : high).
 - `requires_approval` ne peut pas être `false`.
 
 ## 9. Approbation (workflow vers dashboard, puis dashboard et API vers workflow)
@@ -169,6 +169,7 @@ Le graphe se met en pause au nœud `approval` ; `status()` renvoie alors cette *
 {"type": "approval_request", "alert_id": "1794430113.2408712",
  "proposed_action": {"action_type": "isolate_host", "target": "victime-ubuntu", "risk_level": "high",
                      "reason": "Risk critical (95/100): ...", "requires_approval": true, "dry_run": true},
+ "preview": {"effect": "Host victime-ubuntu moved to the sandbox isolation list.", "reversible": true, "environment": "sandbox"},
  "risk": {"score": 95, "level": "critical", "justification": "triage severity medium (+30); ... = 95."}}
 ```
 
@@ -178,8 +179,8 @@ La **décision** renvoyée par l'API reprend le workflow :
 {"alert_id": "1794430113.2408712", "decision": "approved", "approver": "analyst1", "comment": "OK"}
 ```
 
-`decision` : `approved` ou `rejected`. Une décision invalide, sans `approver`, ou destinée à une autre alerte est traitée comme un rejet et
-journalisée. L'identité de l'approbateur doit venir de l'authentification de l'API (jeton JWT de Sakina), pas d'un champ libre.
+`decision` : `approved` ou `rejected`. Une décision invalide, sans `approver`, destinée à une autre alerte, ou venant d'un approbateur non autorisé
+(`authorize`) est traitée comme un rejet et journalisée. `preview` décrit l'effet de l'action avant la décision ; l'approbation lève `dry_run`. L'identité de l'approbateur doit venir de l'authentification de l'API (jeton JWT de Sakina), pas d'un champ libre.
 
 ## 10. Audit
 
@@ -195,8 +196,9 @@ wf = build_mock_workflow()          # tout simulé ; build_workflow(...) avec le
 run = wf.start(alert)               # WorkflowRun : thread_id (= alert_id), status, state, pending
 run = wf.status(alert_id)           # "awaiting_approval" (pending = demande) ou "completed"
 run = wf.resume(alert_id, decision) # reprend le graphe avec la décision humaine
+wf.undo(alert_id, actor, reason)    # annule l'action exécutée (réversible, une seule fois) ; ValueError, PermissionError ou UndoError sinon
 ```
 
 Routes proposées à Sakina : `POST /incidents/{alert_id}/analyze` appelle `start`, `GET /incidents/{alert_id}/workflow` appelle `status`,
-`POST /incidents/{alert_id}/approval` appelle `resume`. Le point de contrôle par défaut est en mémoire (un seul processus) ;
-un point de contrôle persistant sera nécessaire pour un déploiement réel.
+`POST /incidents/{alert_id}/approval` appelle `resume`, `POST /incidents/{alert_id}/undo` appelle `undo`. L'identité (`approver`, `actor`) vient du jeton JWT,
+jamais du corps de la requête. Le point de contrôle par défaut est en mémoire (un seul processus) ; un point de contrôle persistant sera nécessaire pour un déploiement réel.

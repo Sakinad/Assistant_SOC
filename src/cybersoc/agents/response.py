@@ -18,10 +18,9 @@ from typing import Any, Optional
 
 from pydantic import ValidationError
 
+from cybersoc.agents.policy import check_action_policy
 from cybersoc.agents.risk import SIGNAL_LABELS
-from cybersoc.agents.schemas import (
-    DEFAULT_PROTECTED_TARGETS, AgentOutput, Alert, ResponseAction, check_policy,
-)
+from cybersoc.agents.schemas import DEFAULT_PROTECTED_TARGETS, AgentOutput, Alert, ResponseAction
 from cybersoc.agents.state import SOCState
 
 REASON_LIMIT = 300
@@ -56,10 +55,6 @@ def propose_action(
     risk: dict[str, Any],
     protected_targets: frozenset[str] = DEFAULT_PROTECTED_TARGETS,
 ) -> tuple[ResponseAction, list[dict[str, str]]]:
-    protected = set(protected_targets)
-    if alert.dst_ip:
-        protected.add(alert.dst_ip)           # the machine under attack is never a target
-    frozen = frozenset(protected)
     rejected: list[dict[str, str]] = []
     for candidate in candidate_actions(alert, risk):
         label = f"{candidate['action_type']}:{candidate['target']}"
@@ -68,7 +63,7 @@ def propose_action(
         except ValidationError as exc:
             rejected.append({"candidate": label, "reason": f"schema: {exc.errors()[0]['msg']}"[:200]})
             continue
-        violations = check_policy(action, frozen)
+        violations = check_action_policy(action, alert, risk, protected_targets)
         if violations:
             rejected.append({"candidate": label, "reason": "; ".join(violations)[:200]})
             continue
