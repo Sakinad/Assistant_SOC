@@ -87,3 +87,16 @@ test("API injoignable : message clair", async () => {
   await signIn(user);
   expect(await screen.findByRole("alert")).toHaveTextContent("API injoignable");
 });
+
+test("Échap ferme la fenêtre de détail et rend le focus à la ligne", async () => {
+  const user = userEvent.setup();
+  mockApi();
+  render(<App />);
+  await signIn(user);
+  const row = (await screen.findByText("sshd: authentication failed.")).closest("tr");
+  await user.click(row);
+  expect(await screen.findByLabelText("Détail de l'incident")).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByLabelText("Détail de l'incident")).not.toBeInTheDocument();
+  expect(row).toHaveFocus();
+});

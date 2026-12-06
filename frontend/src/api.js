@@ -3,6 +3,8 @@ const BASE = "/api";
 
 export class AuthError extends Error {}
 
+const NOT_FOUND = "Introuvable.";
+
 // Le jeton vit uniquement dans sessionStorage (effacé à la fermeture de l'onglet).
 const getToken = () => sessionStorage.getItem("token");
 
@@ -27,7 +29,8 @@ async function request(path) {
     logout();
     throw new AuthError("Session expirée, reconnecte-toi.");
   }
-  if (res.status === 404) throw new Error("Introuvable.");
+  if (res.status === 404) throw new Error(NOT_FOUND);
+  if (res.status === 503) throw new Error("Neo4j indisponible : démarre l'instance dans Neo4j Desktop.");
   if (!res.ok) throw new Error(`Erreur de l'API (${res.status}).`);
   return res.json();
 }
@@ -46,3 +49,12 @@ export async function login(username, password) {
 export const listIncidents = (limit = 500) => request(`/incidents?limit=${limit}`);
 export const investigate = (alertId) =>
   request(`/incidents/${encodeURIComponent(alertId)}/investigate`);
+
+export async function incidentGraph(alertId) {
+  try {
+    return await request(`/incidents/${encodeURIComponent(alertId)}/graph`);
+  } catch (e) {
+    if (e.message === NOT_FOUND) throw new Error("Le graphe n'est pas disponible : la route /graph n'est pas installée sur l'API.");
+    throw e;
+  }
+}

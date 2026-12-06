@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthError, investigate } from "./api.js";
+import GraphView from "./GraphView.jsx";
 import { Badge } from "./Incidents.jsx";
 import { formatTime } from "./utils.js";
 
 const dash = (v) => (v === null || v === undefined || v === "" ? "—" : v);
 
+// Fenêtre de détail d'un incident : résumé et événements liés à gauche, graphe Neo4j à droite.
 export default function Detail({ alertId, onSelect, onClose, onAuthError }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const closeButton = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     let cancelled = false;
@@ -23,44 +28,71 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }) {
     return () => { cancelled = true; };
   }, [alertId, onAuthError]);
 
+  // Ouverture : bloque le défilement de la page, Échap ferme, le focus revient à la ligne cliquée.
+  useEffect(() => {
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const onKey = (e) => e.key === "Escape" && closeRef.current();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      previous?.focus?.();
+    };
+  }, []);
+
+  const a = data?.alert;
   return (
-    <aside className="card detail" aria-label="Détail de l'incident">
-      <div className="detail-head">
-        <h2>Détail de l'incident</h2>
-        <button type="button" className="ghost" onClick={onClose} aria-label="Fermer le détail">✕</button>
-      </div>
-      {error && <p role="alert" className="error">{error}</p>}
-      {!data && !error && <p className="muted">Chargement…</p>}
-      {data && (
-        <>
-          <p className="rule">{data.alert.rule_desc}</p>
-          <dl>
-            <dt>Gravité</dt><dd><Badge severity={data.alert.severity} /></dd>
-            <dt>Date</dt><dd>{formatTime(data.alert.timestamp)}</dd>
-            <dt>Identifiant</dt><dd className="mono">{data.alert.alert_id}</dd>
-            <dt>Règle Wazuh</dt><dd>{dash(data.alert.rule_id)}</dd>
-            <dt>Machine</dt><dd>{dash(data.alert.hostname)}</dd>
-            <dt>IP source → cible</dt><dd>{dash(data.alert.src_ip)} → {dash(data.alert.dst_ip)}</dd>
-            <dt>Utilisateur</dt><dd>{dash(data.alert.user)}</dd>
-            <dt>Technique MITRE</dt><dd>{dash(data.alert.mitre_technique)}</dd>
-          </dl>
-          <h3>Événements liés ({data.related_events.length})</h3>
-          <ul className="related">
-            {data.related_events.map((e) => (
-              <li key={e.alert_id}>
-                <button type="button" className="link" onClick={() => onSelect(e.alert_id)}>
-                  <span className="muted">{formatTime(e.timestamp)}</span> {e.rule_desc}
-                </button>
-              </li>
-            ))}
-            {data.related_events.length === 0 && <li className="muted">Aucun événement lié.</li>}
-          </ul>
-          <div className="soon">
-            <strong>À venir</strong>
-            <p className="muted">Graphe de connaissances de l'incident, explication de l'IA et bouton d'approbation (semaine 7).</p>
+    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Détail de l'incident">
+        <header className="modal-head">
+          <div>
+            {a ? <Badge severity={a.severity} /> : null}
+            <h2>{a ? a.rule_desc : "Chargement de l'incident…"}</h2>
+            {a && <p className="muted"><span>{formatTime(a.timestamp)}</span> <span className="mono">{a.alert_id}</span></p>}
           </div>
-        </>
-      )}
-    </aside>
+          <button ref={closeButton} type="button" className="ghost" onClick={onClose} aria-label="Fermer le détail">✕</button>
+        </header>
+        <div className="modal-body">
+          <div className="side">
+            {error && <p role="alert" className="error">{error}</p>}
+            {a && (
+              <>
+                <dl>
+                  <dt>Règle Wazuh</dt><dd>{dash(a.rule_id)}</dd>
+                  <dt>Machine</dt><dd>{dash(a.hostname)}</dd>
+                  <dt>IP source → cible</dt><dd>{dash(a.src_ip)} → {dash(a.dst_ip)}</dd>
+                  <dt>Utilisateur</dt><dd>{dash(a.user)}</dd>
+                  <dt>Technique MITRE</dt><dd>{dash(a.mitre_technique)}</dd>
+                </dl>
+                <h3>Événements liés ({data.related_events.length})</h3>
+                <ul className="related">
+                  {data.related_events.map((e) => (
+                    <li key={e.alert_id}>
+                      <button type="button" className="link" onClick={() => onSelect(e.alert_id)}>
+                        <span className="muted">{formatTime(e.timestamp)}</span> {e.rule_desc}
+                      </button>
+                    </li>
+                  ))}
+                  {data.related_events.length === 0 && <li className="muted">Aucun événement lié.</li>}
+                </ul>
+              </>
+            )}
+          </div>
+          <div className="stage">
+            <GraphView alertId={alertId} onAuthError={onAuthError} />
+          </div>
+        </div>
+        <footer className="modal-foot">
+          <span className="muted">Les actions de réponse arrivent en semaine 7.</span>
+          <div className="actions">
+            <button type="button" className="ghost" disabled title="Disponible en semaine 7">Expliquer avec l'IA</button>
+            <button type="button" disabled title="Disponible en semaine 7">Approuver la réponse</button>
+          </div>
+        </footer>
+      </div>
+    </div>
   );
 }

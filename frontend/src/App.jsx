@@ -82,15 +82,13 @@ export default function App() {
           {dist.map((d) => <li key={d.key}><span className={`dot ${d.key}`} />{d.label}<b>{d.count}</b></li>)}
         </ul>
       </section>
-      <div className={`layout ${selectedId ? "with-detail" : ""}`}>
-        <Incidents
-          rows={rows} total={incidents.length} filters={filters} setFilters={setFilters}
-          options={options} selectedId={selectedId} onSelect={setSelectedId}
-        />
-        {selectedId && (
-          <Detail alertId={selectedId} onSelect={setSelectedId} onClose={() => setSelectedId(null)} onAuthError={handleAuthError} />
-        )}
-      </div>
+      <Incidents
+        rows={rows} total={incidents.length} filters={filters} setFilters={setFilters}
+        options={options} selectedId={selectedId} onSelect={setSelectedId}
+      />
+      {selectedId && (
+        <Detail alertId={selectedId} onSelect={setSelectedId} onClose={() => setSelectedId(null)} onAuthError={handleAuthError} />
+      )}
     </div>
   );
 }
