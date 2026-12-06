@@ -1,0 +1,40 @@
+# Dashboard CyberSOC AI (React + Vite)
+
+Interface web des incidents. Elle appelle l'API FastAPI de Sakina (`/login`, `/incidents`,
+`/incidents/{id}/investigate`).
+
+## Lancer
+
+1. Démarrer l'API (port 8000) : voir `docs/api.md`.
+2. Dans ce dossier :
+
+```
+npm install
+npm run dev
+```
+
+Puis ouvrir http://localhost:5173 (identifiants de développement : voir `docs/api.md`).
+
+Autres commandes : `npm test` (tests), `npm run build` (version de production dans `dist/`).
+
+## Fonctionnement
+
+- `vite.config.js` : le navigateur appelle `/api/...` et Vite relaie vers `http://127.0.0.1:8000`.
+  Cela évite le CORS sans modifier l'API. En production, il faudra un vrai proxy ou le CORS côté API.
+- `src/api.js` : appels à l'API. Le jeton JWT est gardé dans `sessionStorage` (effacé à la
+  fermeture de l'onglet). Un `401` ramène à l'écran de connexion.
+- `src/utils.js` : gravité (niveaux Wazuh 0-15 regroupés en Faible 0-3, Moyenne 4-7, Élevée 8-11,
+  Critique 12-15 : convention de l'équipe), dates, filtres, indicateurs.
+- `src/Incidents.jsx` : tableau et filtres (recherche, gravité, technique MITRE, machine).
+  Les filtres s'appliquent dans le navigateur sur les 500 derniers incidents.
+- `src/Detail.jsx` : détail d'un incident et événements liés (réponse de `/investigate`).
+
+## Sécurité
+
+Les textes des alertes viennent de journaux, donc ils ne sont pas fiables : ils sont toujours
+affichés comme du texte par React, jamais comme du HTML (`dangerouslySetInnerHTML` est interdit).
+
+## À venir (semaine 7)
+
+Graphe de connaissances de l'incident (client `src/cybersoc/kg/client.py`), explication de
+l'IA et bouton d'approbation : ces routes d'API n'existent pas encore.
