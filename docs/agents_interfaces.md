@@ -107,6 +107,21 @@ Les agents les convertissent avec `Evidence.from_rag_source()` :
 
 Les faits du graphe auront `origin = "graph"` (balises `[V1]` pour les vecteurs et `[K1]` pour le graphe, prévues par Maroua).
 
+### Valeurs structurées (`facts`)
+
+Chaque preuve peut porter un champ `facts` : des valeurs lisibles par le code, que l'agent de risque utilise à la place d'une analyse du texte.
+Un producteur qui ne les fournit pas n'empêche pas le fonctionnement, mais le risque est alors sous-estimé.
+
+| `facts.kind` | Producteur | Champs |
+|---|---|---|
+| `related_alerts` | outil `get_related_alerts` | `count`, `rule_counts` (règle Wazuh vers nombre) |
+| `ip_reputation` | outil `lookup_ip_reputation` ; agent Threat Intel de Karima | `ip`, `verdict` (malicious, suspicious, unknown, internal), `score` |
+| `log_search`, `user_activity` | outils du même nom | `matches` ou `count` |
+| `technique` | agent KG | `attack_id`, `tactics` |
+| `groups` | agent KG | `attack_id`, `count` |
+| `same_source_alerts` | agent KG | `count`, `rule_counts` |
+| `vulnerabilities` | agent KG | `count`, `max_cvss` |
+
 ## 6. Interface du modèle
 
 Les agents utilisent le protocole `LLM` de `cybersoc.rag.pipeline` : `name` et `generate(messages, *, max_new_tokens) -> str`.
@@ -146,13 +161,25 @@ Branche `feature/kg` : scripts d'import (`import_alerts.py`, `import_cve_cwe.py`
   Prévu en semaine 6 : refuser de bloquer la machine ciblée (`dst_ip`) et exiger que la cible de `block_ip` soit le `src_ip` de l'alerte.
 - `requires_approval` ne peut pas être `false`.
 
-## 9. Approbation (dashboard et API vers workflow)
+## 9. Approbation (workflow vers dashboard, puis dashboard et API vers workflow)
+
+Le graphe se met en pause au nœud `approval` ; `status()` renvoie alors cette **demande** (à afficher dans le dashboard) :
+
+```json
+{"type": "approval_request", "alert_id": "1794430113.2408712",
+ "proposed_action": {"action_type": "isolate_host", "target": "victime-ubuntu", "risk_level": "high",
+                     "reason": "Risk critical (95/100): ...", "requires_approval": true, "dry_run": true},
+ "risk": {"score": 95, "level": "critical", "justification": "triage severity medium (+30); ... = 95."}}
+```
+
+La **décision** renvoyée par l'API reprend le workflow :
 
 ```json
 {"alert_id": "1794430113.2408712", "decision": "approved", "approver": "analyst1", "comment": "OK"}
 ```
 
-`decision` : `approved` ou `rejected`.
+`decision` : `approved` ou `rejected`. Une décision invalide, sans `approver`, ou destinée à une autre alerte est traitée comme un rejet et
+journalisée. L'identité de l'approbateur doit venir de l'authentification de l'API (jeton JWT de Sakina), pas d'un champ libre.
 
 ## 10. Audit
 
@@ -162,5 +189,14 @@ Ce format est proche de `RagAnswer` (modèle et latence) pour que Maroua puisse 
 ## 11. Point d'entrée
 
 ```python
-run_workflow(alert: dict) -> SOCState      # sera fourni par cybersoc.agents.graph (semaine 5)
+from cybersoc.agents.workflow import build_workflow, build_mock_workflow
+
+wf = build_mock_workflow()          # tout simulé ; build_workflow(...) avec les vrais modules
+run = wf.start(alert)               # WorkflowRun : thread_id (= alert_id), status, state, pending
+run = wf.status(alert_id)           # "awaiting_approval" (pending = demande) ou "completed"
+run = wf.resume(alert_id, decision) # reprend le graphe avec la décision humaine
 ```
+
+Routes proposées à Sakina : `POST /incidents/{alert_id}/analyze` appelle `start`, `GET /incidents/{alert_id}/workflow` appelle `status`,
+`POST /incidents/{alert_id}/approval` appelle `resume`. Le point de contrôle par défaut est en mémoire (un seul processus) ;
+un point de contrôle persistant sera nécessaire pour un déploiement réel.

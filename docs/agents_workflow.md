@@ -14,20 +14,19 @@ dans un bac à sable**, avec un journal d'audit complet de chaque étape.
 ```mermaid
 flowchart TD
     A["Alerte Wazuh normalisée"] --> T["Triage (SLM fine-tuné)"]
-    T -->|"risque faible"| AU["Audit"]
-    T -->|"medium, high, critical"| I["Investigation"]
-    I <--> R["RAG : VectorRAG.retrieve"]
-    I <--> K["KG : Neo4j, lecture seule"]
-    I <--> TI["Threat Intel"]
-    I --> RK["Évaluation du risque"]
-    RK --> RS["Réponse : propose une action"]
-    RS --> V{"Validation : schéma, allowlist, politique"}
-    V -->|"invalide, 2 essais max"| RS
-    V -->|"invalide après 2 essais"| AU
-    V -->|"valide"| H["Approbation humaine (interrupt)"]
-    H -->|"rejetée"| AU
-    H -->|"approuvée"| S["Exécution en bac à sable"]
-    S --> AU
+    T -->|"risque faible, machine non critique"| C["Fermeture"]
+    T -->|"sinon"| I["Investigation (outils en lecture seule)"]
+    I --> R["RAG : VectorRAG.retrieve"]
+    I --> K["KG : Neo4j, lecture seule"]
+    I --> X["Autres sources, ex. Threat Intel"]
+    R --> RK["Risque : score 0 à 100"]
+    K --> RK
+    X --> RK
+    RK --> RS["Réponse : propose UNE action valide"]
+    RS --> H["Approbation humaine (pause, interrupt)"]
+    H --> S["Exécution : seconde validation, simulée en semaine 5"]
+    S --> AU["Audit"]
+    C --> AU
 ```
 
 ## 3. Nœuds
@@ -38,12 +37,12 @@ flowchart TD
 | investigation | `alert`, `triage` | `findings`, `evidence`, `iterations` | `get_related_alerts`, `search_logs`, `lookup_ip_reputation`, `get_user_activity` (simulés, lecture seule, 5 tentatives au maximum) |
 | rag | `alert`, `triage` | `evidence` | `VectorRAG.retrieve()` (Maroua) ; passages filtrés (type de source, texte de consigne, technique inexistante) |
 | kg | `alert` | `evidence` | 4 requêtes Cypher nommées en lecture seule (Karima), via `Neo4jGraphClient` ou `MockGraphClient` |
-| threat_intel | IOC | `evidence` | agent de Karima (nœud simulé au début) |
-| risk | `triage`, `findings`, `evidence` | `risk` | aucun |
-| response | `risk`, `findings` | `proposed_action` | aucun : l'agent ne fait que **proposer** |
-| approval | `proposed_action` | `approval` | API (Sakina) et bouton du dashboard (Karima) |
-| execute | `proposed_action`, `approval` | `execution_result` | bac à sable uniquement |
-| audit | tout | `audit` | `AgentOutput` ; traces envoyées à MLflow (Maroua) |
+| threat_intel | (aucun nœud séparé) | `evidence` | la réputation d'IP est un outil de l'investigation ; l'agent de Karima se branche en parallèle de RAG et KG avec `extra_evidence_nodes` |
+| risk | `alert`, `triage`, `asset_criticality`, `evidence` | `risk` (score, niveau, signaux, justification) | règles transparentes, sans modèle : chaque point est expliqué |
+| response | `alert`, `risk` | `proposed_action`, `action_retries` | règles : première action valide d'une liste de candidats ; ne fait que **proposer** |
+| approval | `proposed_action`, `risk` | `approval` | pause du graphe jusqu'à la décision (API de Sakina, bouton de Karima) ; tout flou vaut un rejet |
+| execute | `proposed_action`, `approval` | `execution_result` | seconde validation (schéma et politique) ; simulée en semaine 5, bac à sable en semaine 6 |
+| audit | tout | `audit` | entrée de synthèse (chemin pris, risque, action, décision, exécution) ; traces envoyées à MLflow (Maroua) |
 
 ## 4. État partagé
 
@@ -60,10 +59,12 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
 - Les noms de cibles sont filtrés (pas de `;`, d'espace ni de `/`) ; les adresses de bouclage, non spécifiées et
   multicast sont refusées ; le manager Wazuh est protégé.
 - `requires_approval` est toujours vrai : aucune exécution sans décision humaine. `dry_run` est vrai par défaut.
-- La boucle d'investigation est plafonnée à 5 itérations ; la réponse à 2 nouvelles propositions.
+- La boucle d'investigation est plafonnée à 5 tentatives. La réponse parcourt des candidats du plus protecteur au moins protecteur et retient le premier qui passe le schéma et la politique ; `create_ticket` est toujours valide, il y a donc toujours une proposition sûre.
 - Le triage ne ferme une alerte que si elle est à faible risque, sur une machine non critique, avec un niveau Wazuh inférieur à 7 et sans désaccord MITRE ; sinon elle va à l'investigation (voir `docs/week2_agent_triage.md`).
 - L'investigation n'appelle que des outils autorisés, en lecture seule, avec des arguments validés ; un outil inconnu est refusé et journalisé (voir `docs/week3_agent_investigation.md`).
 - RAG et KG s'exécutent en parallèle après l'investigation ; leurs preuves s'ajoutent à l'état. Passages du RAG et résultats du graphe sont traités comme non fiables : filtrage et texte reconstruit par le code (voir `docs/week4_agents_rag_kg.md`).
+- La machine ciblée (`dst_ip`) et les cibles protégées ne sont jamais visées par une action ; la cible vient toujours de l'alerte elle-même.
+- Une décision d'approbation invalide, incomplète ou destinée à une autre alerte vaut un **rejet**. L'exécution revalide l'action avant tout, même approuvée (voir `docs/week5_orchestration.md`).
 - Chaque nœud ajoute une entrée à `audit` (agent, entrée, sortie, appels d'outils, modèle, latence, horodatage).
 
 ## 6. Branchement sur les modules de l'équipe

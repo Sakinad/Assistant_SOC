@@ -149,6 +149,7 @@ class Evidence(BaseModel):
     score: Optional[float] = None
     source_type: str = ""    # attack, cwe, kev, cti ...
     chunk_id: Optional[str] = None
+    facts: dict[str, Any] = Field(default_factory=dict)   # structured values for the risk agent
 
     @classmethod
     def from_rag_source(cls, source: Any) -> "Evidence":
@@ -172,6 +173,7 @@ class RiskAssessment(BaseModel):
     score: int = Field(ge=0, le=100)
     level: Severity
     justification: str
+    signals: list[str] = Field(default_factory=list)      # named indicators behind the score
 
 
 ActionType = Literal["block_ip", "isolate_host", "disable_user", "create_ticket", "collect_logs"]

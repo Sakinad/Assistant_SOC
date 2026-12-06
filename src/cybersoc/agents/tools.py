@@ -98,6 +98,7 @@ class ToolResult:
     data: Any = None
     error: Optional[str] = None
     origin: Literal["logs", "threat_intel"] = "logs"
+    facts: dict[str, Any] = field(default_factory=dict)   # structured values, e.g. rule counts
 
 
 # --------------------------------------------------------------------------
@@ -208,12 +209,13 @@ class MockToolBox:
         related.sort(key=lambda x: _parse_ts(x["timestamp"]))
         if not related:
             return ToolResult(True, f"No related alert within +/-{a.window_minutes} min.", data=[])
-        counts = Counter(x["rule_id"] for x in related).most_common(5)
-        rules = ", ".join(f"rule {rule} x{count}" for rule, count in counts)
+        all_counts = Counter(str(x["rule_id"]) for x in related)
+        rules = ", ".join(f"rule {rule} x{count}" for rule, count in all_counts.most_common(5))
         compact = [{k: x.get(k) for k in ("alert_id", "timestamp", "rule_id", "rule_desc", "severity")}
                    for x in related[:20]]
         return ToolResult(True, f"{len(related)} related alert(s) within +/-{a.window_minutes} min "
-                                f"(same host or same source IP): {rules}.", data=compact)
+                                f"(same host or same source IP): {rules}.", data=compact,
+                          facts={"kind": "related_alerts", "count": len(related), "rule_counts": dict(all_counts)})
 
     def _search_logs(self, a: SearchLogsArgs) -> ToolResult:
         needle = a.query.lower()
@@ -223,19 +225,23 @@ class MockToolBox:
             return ToolResult(True, f"No log line matches '{a.query}'.", data=[])
         first, last = hits[0]["timestamp"], hits[-1]["timestamp"]
         return ToolResult(True, f"{len(hits)} log line(s) match '{a.query}' between {first} and {last}; "
-                                f"{min(len(hits), a.limit)} returned.", data=hits[: a.limit])
+                                f"{min(len(hits), a.limit)} returned.", data=hits[: a.limit],
+                          facts={"kind": "log_search", "matches": len(hits)})
 
     def _lookup_ip_reputation(self, a: IpReputationArgs) -> ToolResult:
         ip = ipaddress.ip_address(a.ip)
         if ip.is_private or ip.is_loopback or ip.is_link_local:
             return ToolResult(True, f"IP {a.ip}: internal address, no external reputation available.",
-                              data={"verdict": "internal"}, origin="threat_intel")
+                              data={"verdict": "internal"}, origin="threat_intel",
+                              facts={"kind": "ip_reputation", "ip": a.ip, "verdict": "internal", "score": None})
         known = self.data.ip_reputation.get(a.ip)
         if known is None:
             return ToolResult(True, f"IP {a.ip}: unknown to the reputation feed.",
-                              data={"verdict": "unknown"}, origin="threat_intel")
+                              data={"verdict": "unknown"}, origin="threat_intel",
+                              facts={"kind": "ip_reputation", "ip": a.ip, "verdict": "unknown", "score": None})
         return ToolResult(True, f"IP {a.ip}: {known['verdict']} (score {known['score']}, {known['note']}).",
-                          data=known, origin="threat_intel")
+                          data=known, origin="threat_intel",
+                          facts={"kind": "ip_reputation", "ip": a.ip, "verdict": known["verdict"], "score": known["score"]})
 
     def _get_user_activity(self, a: UserActivityArgs) -> ToolResult:
         mine = [x for x in self.data.alerts if x.get("user") == a.username]
@@ -244,4 +250,5 @@ class MockToolBox:
         counts = Counter(x["rule_desc"].rstrip(".") for x in mine).most_common(5)
         detail = "; ".join(f"{desc} x{count}" for desc, count in counts)
         return ToolResult(True, f"User {a.username}: {len(mine)} alert(s): {detail}.",
-                          data=[{k: x.get(k) for k in ("alert_id", "timestamp", "rule_id")} for x in mine[:20]])
+                          data=[{k: x.get(k) for k in ("alert_id", "timestamp", "rule_id")} for x in mine[:20]],
+                          facts={"kind": "user_activity", "count": len(mine)})
