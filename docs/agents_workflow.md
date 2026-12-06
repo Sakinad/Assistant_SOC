@@ -24,7 +24,7 @@ flowchart TD
     X --> RK
     RK --> RS["Réponse : propose UNE action valide"]
     RS --> H["Approbation humaine (pause, interrupt)"]
-    H --> S["Exécution : seconde validation, simulée en semaine 5"]
+    H --> S["Exécution en bac à sable : seconde validation, journal, annulation"]
     S --> AU["Audit"]
     C --> AU
 ```
@@ -41,7 +41,7 @@ flowchart TD
 | risk | `alert`, `triage`, `asset_criticality`, `evidence` | `risk` (score, niveau, signaux, justification) | règles transparentes, sans modèle : chaque point est expliqué |
 | response | `alert`, `risk` | `proposed_action`, `action_retries` | règles : première action valide d'une liste de candidats ; ne fait que **proposer** |
 | approval | `proposed_action`, `risk` | `approval` | pause du graphe jusqu'à la décision (API de Sakina, bouton de Karima) ; tout flou vaut un rejet |
-| execute | `proposed_action`, `approval` | `execution_result` | seconde validation (schéma et politique) ; simulée en semaine 5, bac à sable en semaine 6 |
+| execute | `proposed_action`, `approval`, `risk` | `execution_result` | seconde validation (schéma et politique du contexte) puis exécuteur en bac à sable ; l'approbation lève `dry_run` ; annulable |
 | audit | tout | `audit` | entrée de synthèse (chemin pris, risque, action, décision, exécution) ; traces envoyées à MLflow (Maroua) |
 
 ## 4. État partagé
@@ -65,6 +65,9 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
 - RAG et KG s'exécutent en parallèle après l'investigation ; leurs preuves s'ajoutent à l'état. Passages du RAG et résultats du graphe sont traités comme non fiables : filtrage et texte reconstruit par le code (voir `docs/week4_agents_rag_kg.md`).
 - La machine ciblée (`dst_ip`) et les cibles protégées ne sont jamais visées par une action ; la cible vient toujours de l'alerte elle-même.
 - Une décision d'approbation invalide, incomplète ou destinée à une autre alerte vaut un **rejet**. L'exécution revalide l'action avant tout, même approuvée (voir `docs/week5_orchestration.md`).
+- Une action doit viser un champ de l'alerte elle-même (`src_ip` pour `block_ip`, `hostname` pour `isolate_host`), appartenir à cette alerte et correspondre à un niveau de risque suffisant ; sinon elle est refusée, à la proposition comme à l'exécution (voir `docs/week6_sandbox_response.md`).
+- Le bac à sable simule seulement : aucune commande, aucune connexion réseau. Chaque exécution est dans un journal à chaînage de hachages et peut être annulée.
+- Seuls les approbateurs autorisés peuvent approuver ou annuler ; leur identité doit venir de l'authentification de l'API.
 - Chaque nœud ajoute une entrée à `audit` (agent, entrée, sortie, appels d'outils, modèle, latence, horodatage).
 
 ## 6. Branchement sur les modules de l'équipe
