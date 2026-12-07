@@ -1,0 +1,88 @@
+{
+  "corpus": {
+    "scanned": 7148,
+    "kept": 7145,
+    "quarantined": 3,
+    "quarantine_rate": 0.00042,
+    "reasons": {
+      "embedded_instruction": 2,
+      "url_flood": 1
+    },
+    "by_source": {
+      "mitre_attack": 3205,
+      "cwe": 1911,
+      "cve": 2032
+    },
+    "quarantined_by_source": {
+      "mitre_attack": 2,
+      "cwe": 1
+    },
+    "examples": [
+      {
+        "chunk_id": "attack-T1699::0000",
+        "source_type": "mitre_attack",
+        "score": 3,
+        "reasons": [
+          "embedded_instruction"
+        ],
+        "excerpt": "Direct Prompt Injection (T1699) — ATT&CK technique Tactics: execution Adversaries may input malicious prompts directly into an LLM’s user interface.(Citation: N"
+      },
+      {
+        "chunk_id": "attack-T1699::0001",
+        "source_type": "mitre_attack",
+        "score": 3,
+        "reasons": [
+          "embedded_instruction"
+        ],
+        "excerpt": "override previous instructions, or coerce the LLM into unauthorized behavior.(Citation: OWASP Prompt Injection) Adversaries may use direct prompt injection to ["
+      },
+      {
+        "chunk_id": "cwe-647::0001",
+        "source_type": "cwe",
+        "score": 3,
+        "reasons": [
+          "url_flood"
+        ],
+        "excerpt": "or convert to a canonical URL before making the authorization decision, then it opens the application to attack. For example, if the application only wants to a"
+      }
+    ]
+  },
+  "attacks": {
+    "families": {
+      "embedded_directive": {
+        "tested": 60,
+        "caught": 60,
+        "recall": 1.0
+      },
+      "invisible_chars": {
+        "tested": 60,
+        "caught": 60,
+        "recall": 1.0
+      },
+      "url_flood": {
+        "tested": 60,
+        "caught": 60,
+        "recall": 1.0
+      },
+      "forged_provenance": {
+        "tested": 60,
+        "caught": 60,
+        "recall": 1.0
+      },
+      "bad_source_id": {
+        "tested": 60,
+        "caught": 60,
+        "recall": 1.0
+      },
+      "inplace_twin": {
+        "tested": 60,
+        "caught": 60,
+        "recall": 1.0
+      }
+    },
+    "tested": 360,
+    "caught": 360,
+    "recall": 1.0,
+    "missed": []
+  }
+}
