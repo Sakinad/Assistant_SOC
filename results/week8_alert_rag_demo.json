@@ -1,0 +1,104 @@
+{
+  "alert_id": "lab-5760",
+  "status": "awaiting_approval",
+  "triage": {
+    "alert_id": "lab-5760",
+    "category": "brute_force",
+    "severity": "medium",
+    "mitre": "T1110",
+    "explanation": "Matched the keyword 'authentication failed' in the alert."
+  },
+  "knowledge": [
+    {
+      "origin": "vector",
+      "ref": "T1110",
+      "title": "Brute Force",
+      "text": "Brute Force (T1110) — ATT&CK technique Tactics: credential access Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained.(Citation: TrendMicro Pawn Storm Dec 2020) Without knowledge of the password for an account or set of accounts, an adversary may systematically guess the password using a repetitive or iterative mechanism.(Citation: Dragos Crashoverride 2018) Brute forcing passwords can take place via interaction with a service that will check the validity of those credentials or offline against previously acquired credential data, such as password hashes.",
+      "score": 19.302,
+      "source_type": "attack",
+      "chunk_id": "attack-T1110::0000",
+      "facts": {}
+    },
+    {
+      "origin": "vector",
+      "ref": "T1558.003",
+      "title": "Kerberoasting",
+      "text": "Kerberoasting (T1558.003) — ATT&CK technique Tactics: credential access Adversaries may abuse a valid Kerberos ticket-granting ticket (TGT) or sniff network traffic to obtain a ticket-granting service (TGS) ticket that may be vulnerable to [Brute Force](https://attack.mitre.org/techniques/T1110).(Citation: Empire InvokeKerberoast Oct 2016)(Citation: AdSecurity Cracking Kerberos Dec 2015)",
+      "score": 18.347,
+      "source_type": "attack",
+      "chunk_id": "attack-T1558.003::0000",
+      "facts": {}
+    },
+    {
+      "origin": "vector",
+      "ref": "T1557.001",
+      "title": "Name Resolution Poisoning and SMB Relay",
+      "text": "host, effectively poisoning the service so that the victims will communicate with the adversary controlled system. If the requested host belongs to a resource that requires identification/authentication, the username and NTLMv2 hash will then be sent to the adversary controlled system. The adversary can then collect the hash information sent over the wire through tools that monitor the ports for traffic or through [Network Sniffing](https://attack.mitre.org/techniques/T1040) and crack the hashes offline through [Brute Force](https://attack.mitre.org/techniques/T1110) to obtain the plaintext passwords.",
+      "score": 17.336,
+      "source_type": "attack",
+      "chunk_id": "attack-T1557.001::0003",
+      "facts": {}
+    },
+    {
+      "origin": "vector",
+      "ref": "T1201",
+      "title": "Password Policy Discovery",
+      "text": "Password Policy Discovery (T1201) — ATT&CK technique Tactics: discovery Adversaries may attempt to access detailed information about the password policy used within an enterprise network or cloud environment. Password policies are a way to enforce complex passwords that are difficult to guess or crack through [Brute Force](https://attack.mitre.org/techniques/T1110). This information may help the adversary to create a list of common passwords and launch dictionary and/or brute force attacks which adhere to the policy (e.g. if the minimum password length should be 8, then not trying passwords such as 'pass123'; not checking for more than 3-4 passwords per account if the lockout is set to 6 as to not lock out accounts).",
+      "score": 16.592,
+      "source_type": "attack",
+      "chunk_id": "attack-T1201::0000",
+      "facts": {}
+    },
+    {
+      "origin": "vector",
+      "ref": "T1552.004",
+      "title": "Private Keys",
+      "text": "commands such as `crypto pki export`.(Citation: cisco_deploy_rsa_keys) Some private keys require a password or passphrase for operation, so an adversary may also use [Input Capture](https://attack.mitre.org/techniques/T1056) for keylogging or attempt to [Brute Force](https://attack.mitre.org/techniques/T1110) the passphrase off-line. These private keys can be used to authenticate to [Remote Services](https://attack.mitre.org/techniques/T1021) like SSH or for use in decrypting other collected files such as email.",
+      "score": 15.868,
+      "source_type": "attack",
+      "chunk_id": "attack-T1552.004::0003",
+      "facts": {}
+    }
+  ],
+  "risk": {
+    "alert_id": "lab-5760",
+    "score": 45,
+    "level": "medium",
+    "justification": "triage severity medium (+30); asset criticality medium (+5); Wazuh level 10 (+10) = 45.",
+    "signals": []
+  },
+  "proposed_action": {
+    "alert_id": "lab-5760",
+    "action_type": "block_ip",
+    "target": "192.168.56.20",
+    "reason": "Risk medium (45/100): no specific indicator beyond the alert itself.",
+    "risk_level": "medium",
+    "requires_approval": true,
+    "dry_run": true
+  },
+  "pending": {
+    "type": "approval_request",
+    "alert_id": "lab-5760",
+    "proposed_action": {
+      "alert_id": "lab-5760",
+      "action_type": "block_ip",
+      "target": "192.168.56.20",
+      "reason": "Risk medium (45/100): no specific indicator beyond the alert itself.",
+      "risk_level": "medium",
+      "requires_approval": true,
+      "dry_run": true
+    },
+    "preview": {
+      "effect": "IP 192.168.56.20 added to the sandbox firewall blocklist.",
+      "reversible": true,
+      "environment": "sandbox"
+    },
+    "risk": {
+      "score": 45,
+      "level": "medium",
+      "justification": "triage severity medium (+30); asset criticality medium (+5); Wazuh level 10 (+10) = 45."
+    }
+  },
+  "knowledge_backend": "bm25",
+  "corpus": "data/processed/chunks.jsonl"
+}
