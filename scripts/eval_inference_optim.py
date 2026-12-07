@@ -32,6 +32,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import platform
 import time
@@ -47,11 +48,17 @@ SYSTEM_PREFIX = (
     "If the passages do not contain the answer, refuse explicitly. "
 ) * 6  # ~ long shared prefix, the case prefix caching is meant to optimise
 
+#: Eight distinct questions, so a batch-size sweep up to 8 is a real measurement
+#: instead of a silently truncated one.
 QUESTIONS = [
     "How do adversaries abuse PowerShell for execution?",
     "Which technique describes lateral movement over RDP?",
     "What are the consequences of an SQL injection?",
     "What does CWE-89 describe?",
+    "How is credential dumping detected in telemetry?",
+    "Which tactic covers data encrypted for impact?",
+    "What is the difference between a vulnerability and an exposure?",
+    "Which log source reveals scheduled task creation?",
 ]
 
 
@@ -213,11 +220,15 @@ def main() -> int:
     prompts = [f"{SYSTEM_PREFIX}\nQ: {q}\nA:" for q in QUESTIONS]
     for size in args.batch_sizes:
         batch = prompts[:size]
+        if len(batch) < size:
+            print(f"   ATTENTION : lot demande {size}, seulement {len(batch)} questions "
+                  f"disponibles - mesure tronquee")
         enc = tokenizer(batch, return_tensors="pt", padding=True).to(args.device)
         text, new_tokens, elapsed = generate(enc, args.max_new_tokens)
         total_new = new_tokens * len(batch)
         batching.append(
             {
+                "requested_batch_size": size,
                 "batch_size": len(batch),
                 "prompt_tokens": int(enc["input_ids"].shape[1]),
                 "generated_tokens_total": total_new,
@@ -241,8 +252,24 @@ def main() -> int:
     prefix_prefill = time.perf_counter() - t0
     past = prefix_out.past_key_values
 
+    def prefill_with_cache(input_ids: Any, cache: Any) -> None:
+        """One forward pass reusing ``cache``; the cache is cloned per call.
+
+        ``DynamicCache`` is mutated in place by ``forward``: sharing one object
+        across queries would both corrupt the measurement and the next query.
+        ``cache=`` is the transformers>=5 name, ``past_key_values=`` the older one.
+        """
+        cloned = copy.deepcopy(cache)
+        with torch.no_grad():
+            try:
+                model(input_ids, cache=cloned)
+            except TypeError:
+                model(input_ids, past_key_values=cloned)
+
     per_question: list[dict[str, Any]] = []
-    for question in QUESTIONS[2:]:
+    total_no_reuse = 0.0
+    total_reuse = 0.0
+    for question in QUESTIONS[2:6]:
         q_ids = encode(question + "\nA:")["input_ids"]
 
         # arm A: no reuse - the whole prompt is prefilled for every query
@@ -254,10 +281,11 @@ def main() -> int:
 
         # arm B: reuse - only the question is prefilled, the prefix comes from cache
         t0 = time.perf_counter()
-        with torch.no_grad():
-            model(q_ids, past_key_values=past, use_cache=True)
+        prefill_with_cache(q_ids, past)
         reuse_prefill = time.perf_counter() - t0
 
+        total_no_reuse += no_reuse_prefill
+        total_reuse += reuse_prefill
         per_question.append(
             {
                 "question": question,
@@ -267,16 +295,32 @@ def main() -> int:
                 "speedup": round(no_reuse_prefill / reuse_prefill, 2) if reuse_prefill else None,
             }
         )
+    # The prefix is prefilled once for the whole session: the honest comparison
+    # includes that one-off cost, otherwise prefix caching always looks free.
+    amortized_reuse = prefix_prefill + total_reuse
     results["prefix_caching"] = {
         "shared_prefix_tokens": int(prefix_ids.shape[1]),
+        "queries": len(per_question),
         "prefix_prefill_seconds_once": round(prefix_prefill, 4),
         "per_question": per_question,
         "mean_speedup": round(
             sum(q["speedup"] for q in per_question if q["speedup"]) / len(per_question), 2
         ) if per_question else None,
+        "amortized": {
+            "total_seconds_without_reuse": round(total_no_reuse, 4),
+            "total_seconds_with_reuse_including_prefix_once": round(amortized_reuse, 4),
+            "speedup": round(total_no_reuse / amortized_reuse, 2) if amortized_reuse else None,
+            "verdict": (
+                "prefix caching pays off on this device"
+                if amortized_reuse and total_no_reuse / amortized_reuse > 1
+                else "prefix caching does not pay off on this device for this prefix length"
+            ),
+        },
     }
+    amortized = results["prefix_caching"]["amortized"]
     print(f"   prefixe partage : {results['prefix_caching']['shared_prefix_tokens']} tokens, "
-          f"gain moyen x{results['prefix_caching']['mean_speedup']}")
+          f"gain prefill x{results['prefix_caching']['mean_speedup']} | "
+          f"amorti x{amortized['speedup']} ({amortized['verdict']})")
 
     # ------------------------------------------------------------- 3. KV cache
     print("3/4 KV cache...")
@@ -316,7 +360,11 @@ def main() -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"-> {out.relative_to(_ROOT)}")
+    try:  # --out may be relative (Colab: results/xxx.json) while _ROOT is absolute
+        shown = out.resolve().relative_to(_ROOT)
+    except ValueError:
+        shown = out
+    print(f"-> {shown}")
     if skipped:
         print("Non mesurable sur cette machine :")
         for item in skipped:
