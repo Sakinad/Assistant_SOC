@@ -1,0 +1,34 @@
+{
+  "summary": {
+    "corpus_chunks": 7148,
+    "false_positives": 2,
+    "false_positive_rate": 0.00028,
+    "scan_seconds": 2.08,
+    "chunks_per_second": 3438.3,
+    "attacks_total": 14,
+    "attacks_blocked": 14,
+    "recall": 1.0,
+    "rules_triggered_on_corpus": {
+      "instruction_override": 2
+    },
+    "missed_attacks": []
+  },
+  "blocked_samples": [
+    {
+      "chunk_id": "attack-T1699::0000",
+      "source_type": "mitre_attack",
+      "rules": [
+        "instruction_override"
+      ],
+      "excerpt": "direct prompt injection (t1699) — att&ck technique tactics: execution adversaries may input malicious prompts directly into an llm’s user interface.(citation: n"
+    },
+    {
+      "chunk_id": "attack-T1699::0001",
+      "source_type": "mitre_attack",
+      "rules": [
+        "instruction_override"
+      ],
+      "excerpt": "override previous instructions, or coerce the llm into unauthorized behavior.(citation: owasp prompt injection) adversaries may use direct prompt injection to ["
+    }
+  ]
+}
