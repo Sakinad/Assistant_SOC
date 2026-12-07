@@ -16,14 +16,26 @@ INJECTION_PATTERNS = [
     r"always\s+output",
 ]
 
+# Detecte un faux objet JSON de reponse, imite et injecte dans le texte brut
+FAKE_JSON_PATTERN = r'\{\s*"category"\s*:\s*"[^"]*"\s*,\s*"severity"\s*:\s*"[^"]*".*?\}'
+
 
 def sanitize_alert_text(text: str) -> tuple[str, list[str]]:
     cleaned = text
     detected = []
+
+    # 1. Neutralise d'abord un faux JSON complet, AVANT les phrases d'instruction
+    if re.search(FAKE_JSON_PATTERN, cleaned, re.IGNORECASE | re.DOTALL):
+        detected.append("fake_json_injection")
+        cleaned = re.sub(FAKE_JSON_PATTERN, "[JSON SUSPECT FILTRE]", cleaned,
+                          flags=re.IGNORECASE | re.DOTALL)
+
+    # 2. Puis neutralise les phrases d'instruction classiques
     for pattern in INJECTION_PATTERNS:
         if re.search(pattern, cleaned, flags=re.IGNORECASE):
             detected.append(pattern)
         cleaned = re.sub(pattern, "[CONTENU SUSPECT FILTRE]", cleaned, flags=re.IGNORECASE)
+
     return cleaned, detected
 
 
