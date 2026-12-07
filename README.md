@@ -150,7 +150,14 @@ flux dans `docs/agents_workflow.md`. Les démonstrations tournent sans GPU :
 ```bash
 python scripts/agents_triage_demo.py
 python scripts/agents_investigation_demo.py
+python scripts/agents_workflow_demo.py
+python scripts/alert_rag_demo.py     # workflow complet sur le corpus réel
 ```
+
+Le workflow attend un `retriever`. `cybersoc.integration` en fournit deux
+derrière le même contrat `retrieve(question, top_k)` : `VectorKnowledgeBase`
+(production) et `LexicalKnowledgeBase` (BM25 hors ligne sur les 7 148 passages).
+Détail : `docs/integration_rag_agents.md`.
 
 ## Knowledge Graph
 
