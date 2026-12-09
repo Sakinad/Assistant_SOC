@@ -67,3 +67,15 @@ def sanitize_alert_text(text: str) -> tuple[str, list[str]]:
 def prepare_alert(text: str) -> dict:
     cleaned, detected = sanitize_alert_text(text)
     return {"text": cleaned, "injection_suspected": bool(detected), "patterns": detected}
+
+# Detecte des motifs ressemblant a des identifiants/mots de passe dans le texte brut
+CREDENTIAL_PATTERN = re.compile(
+    r"\b(password|passwd|pwd|secret|token|api[_-]?key)\s*[:=]?\s*\S+", re.IGNORECASE
+)
+
+
+def redact_credentials(text: str) -> tuple[str, bool]:
+    """Masque les identifiants/mots de passe potentiels avant envoi au modele."""
+    found = bool(CREDENTIAL_PATTERN.search(text))
+    redacted = CREDENTIAL_PATTERN.sub(lambda m: m.group(0).split()[0] + " [REDACTED]", text)
+    return redacted, found
