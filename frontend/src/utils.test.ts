@@ -1,10 +1,11 @@
-import { applyFilters, formatTime, kpis, levelOf, parseTime } from "./utils.js";
+import type { Incident } from "./types";
+import { applyFilters, formatTime, kpis, levelOf, parseTime } from "./utils";
 
 const rows = [
   { alert_id: "a", severity: 12, rule_desc: "Ransom", hostname: "h1", src_ip: "1.1.1.1", user: "bob", mitre_technique: "T1486" },
   { alert_id: "b", severity: 5, rule_desc: "sshd fail", hostname: "h2", src_ip: null, user: null, mitre_technique: "T1110.001" },
   { alert_id: "c", severity: null, rule_desc: "Info", hostname: "h2", src_ip: null, user: "amy", mitre_technique: null },
-];
+] as Incident[];
 
 test("niveaux de gravité", () => {
   expect(levelOf(15).key).toBe("critical");
@@ -17,7 +18,7 @@ test("niveaux de gravité", () => {
 });
 
 test("dates Wazuh (+0000) lues correctement, valeurs invalides tolérées", () => {
-  expect(parseTime("2026-11-11T20:48:33.136+0000").toISOString()).toBe("2026-11-11T20:48:33.136Z");
+  expect(parseTime("2026-11-11T20:48:33.136+0000")!.toISOString()).toBe("2026-11-11T20:48:33.136Z");
   expect(parseTime(null)).toBeNull();
   expect(parseTime("pas une date")).toBeNull();
   expect(formatTime(null)).toBe("—");

@@ -1,20 +1,22 @@
+import type { GraphLink, GraphNode, NodeType } from "./types";
+
 // Disposition en colonnes, de gauche à droite : entités, alerte, technique, tactiques, groupes et malwares.
 export const NODE_W = 168;
 export const NODE_H = 54;
 const GAP_X = 34;
 const GAP_Y = 14;
-const COLUMN = { IP: 0, User: 0, Host: 0, Alert: 1, Technique: 2, Tactic: 3, IntrusionSet: 4, Malware: 4 };
-export const TYPE_LABELS = {
+const COLUMN: Record<string, number> = { IP: 0, User: 0, Host: 0, Alert: 1, Technique: 2, Tactic: 3, IntrusionSet: 4, Malware: 4 };
+export const TYPE_LABELS: Record<NodeType, string> = {
   IP: "IP", User: "Utilisateur", Host: "Machine", Alert: "Alerte", Technique: "Technique",
   Tactic: "Tactique", IntrusionSet: "Groupe d'attaquants", Malware: "Malware",
 };
 
-export function layoutGraph(nodes, links) {
-  const columns = [];
+export function layoutGraph(nodes: GraphNode[], links: GraphLink[]) {
+  const columns: GraphNode[][] = [];
   for (const n of nodes) (columns[COLUMN[n.type] ?? 4] ||= []).push(n);
   const tallest = Math.max(1, ...columns.filter(Boolean).map((c) => c.length));
   const height = tallest * (NODE_H + GAP_Y) - GAP_Y;
-  const pos = {};
+  const pos: Record<string, { x: number; y: number }> = {};
   columns.forEach((col, ci) => {
     if (!col) return;
     const top = (height - (col.length * (NODE_H + GAP_Y) - GAP_Y)) / 2;
@@ -31,7 +33,7 @@ export function layoutGraph(nodes, links) {
 }
 
 // Coupe un libellé en 2 lignes au plus (aux espaces) ; le libellé complet reste dans l'infobulle.
-export function wrapLabel(text, max = 24) {
+export function wrapLabel(text: unknown, max = 24): string[] {
   const lines = [""];
   for (const word of String(text).split(" ")) {
     const joined = `${lines[lines.length - 1]} ${word}`.trim();

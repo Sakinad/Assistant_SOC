@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AuthError, incidentGraph } from "./api.js";
-import { NODE_H, NODE_W, TYPE_LABELS, layoutGraph, wrapLabel } from "./graphLayout.js";
+import { AuthError, errorMessage, incidentGraph } from "./api";
+import type { Graph, NodeType } from "./types";
+import { NODE_H, NODE_W, TYPE_LABELS, layoutGraph, wrapLabel } from "./graphLayout";
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2.5;
 const ZOOM_STEP = 0.25;
 
-export default function GraphView({ alertId, onAuthError }) {
-  const [graph, setGraph] = useState(null);
+interface GraphViewProps {
+  alertId: string;
+  onAuthError: (message: string) => void;
+}
+
+export default function GraphView({ alertId, onAuthError }: GraphViewProps) {
+  const [graph, setGraph] = useState<Graph | null>(null);
   const [error, setError] = useState("");
-  const [zoom, setZoom] = useState(null); // null = ajusté à la largeur disponible
-  const drag = useRef(null);
+  const [zoom, setZoom] = useState<number | null>(null); // null = ajusté à la largeur disponible
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -18,28 +24,28 @@ export default function GraphView({ alertId, onAuthError }) {
     setError("");
     incidentGraph(alertId)
       .then((g) => !cancelled && setGraph(g))
-      .catch((e) => {
+      .catch((e: unknown) => {
         if (cancelled) return;
         if (e instanceof AuthError) onAuthError(e.message);
-        else setError(e.message);
+        else setError(errorMessage(e));
       });
     return () => { cancelled = true; };
   }, [alertId, onAuthError]);
 
   const layout = useMemo(() => (graph ? layoutGraph(graph.nodes, graph.links) : null), [graph]);
-  const more = graph ? Object.entries(graph.more || {}).filter(([, n]) => n > 0) : [];
-  const types = graph ? Object.keys(TYPE_LABELS).filter((t) => graph.nodes.some((n) => n.type === t)) : [];
+  const more = graph ? Object.entries(graph.more || {}).filter(([, n]) => (n ?? 0) > 0) : [];
+  const types = graph ? (Object.keys(TYPE_LABELS) as NodeType[]).filter((t) => graph.nodes.some((n) => n.type === t)) : [];
   const current = zoom ?? 1;
-  const step = (delta) => setZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current + delta)));
+  const step = (delta: number) => setZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current + delta)));
 
   // Déplacement du graphe en le faisant glisser avec la souris.
-  const onPointerDown = (e) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     const box = e.currentTarget;
     drag.current = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
     box.setPointerCapture?.(e.pointerId);
   };
-  const onPointerMove = (e) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     e.currentTarget.scrollLeft = drag.current.left - (e.clientX - drag.current.x);
     e.currentTarget.scrollTop = drag.current.top - (e.clientY - drag.current.y);
@@ -53,7 +59,7 @@ export default function GraphView({ alertId, onAuthError }) {
           <h2>Graphe de connaissances</h2>
           <p className="muted">Ce que Neo4j sait autour de cet incident. Fais glisser pour déplacer.</p>
         </div>
-        {layout && graph.found && (
+        {graph && layout && graph.found && (
           <div className="graph-tools" role="toolbar" aria-label="Zoom du graphe">
             <button type="button" className="ghost" onClick={() => step(-ZOOM_STEP)} disabled={current <= ZOOM_MIN} aria-label="Zoom arrière">−</button>
             <span className="zoom-level" aria-live="polite">{zoom === null ? "Ajusté" : `${Math.round(zoom * 100)} %`}</span>
@@ -68,7 +74,7 @@ export default function GraphView({ alertId, onAuthError }) {
       {graph && !graph.found && (
         <p className="muted">Cette alerte n'est pas dans le graphe. Lance <code>python kg/import_alerts.py</code>.</p>
       )}
-      {layout && graph.found && (
+      {graph && layout && graph.found && (
         <>
           <ul className="legend graph-legend" aria-label="Légende des couleurs">
             {types.map((t) => <li key={t} className={`n-${t}`}><i className="sw" />{TYPE_LABELS[t]}</li>)}

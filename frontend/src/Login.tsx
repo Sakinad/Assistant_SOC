@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
-export default function Login({ onSubmit, message }) {
+interface LoginProps {
+  onSubmit: (username: string, password: string) => Promise<void>;
+  message: string;
+}
+
+export default function Login({ onSubmit, message }: LoginProps) {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     await onSubmit(username, password);

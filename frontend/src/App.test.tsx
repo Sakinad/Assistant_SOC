@@ -1,19 +1,19 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import App from "./App.jsx";
+import App from "./App";
 
 const INCIDENTS = [
   { alert_id: "A1", timestamp: "2026-11-11T20:48:33.136+0000", severity: 10, rule_id: "5760", rule_desc: "sshd: authentication failed.", hostname: "victime-ubuntu", src_ip: "192.168.56.20", dst_ip: "192.168.56.11", user: "root", mitre_technique: "T1110.001" },
   { alert_id: "A2", timestamp: "2026-11-11T20:49:00.000+0000", severity: 3, rule_id: "5501", rule_desc: "PAM: Login session opened.", hostname: "victime-ubuntu", src_ip: null, dst_ip: null, user: null, mitre_technique: "T1078" },
 ];
 
-function json(body, status = 200) {
+function json(body: unknown, status = 200) {
   return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
 }
 
 function mockApi({ loginStatus = 200, incidentsStatus = 200 } = {}) {
-  const calls = [];
-  vi.stubGlobal("fetch", vi.fn((url, options = {}) => {
+  const calls: { url: string; options: RequestInit }[] = [];
+  vi.stubGlobal("fetch", vi.fn((url: string, options: RequestInit = {}) => {
     calls.push({ url, options });
     if (url === "/api/login") return loginStatus === 200 ? json({ access_token: "tok", token_type: "bearer" }) : json({}, loginStatus);
     if (url.startsWith("/api/incidents?")) return incidentsStatus === 200 ? json(INCIDENTS) : json({}, incidentsStatus);
@@ -24,7 +24,7 @@ function mockApi({ loginStatus = 200, incidentsStatus = 200 } = {}) {
   return calls;
 }
 
-async function signIn(user) {
+async function signIn(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Mot de passe"), "secret");
   await user.click(screen.getByRole("button", { name: "Se connecter" }));
 }
@@ -41,7 +41,7 @@ test("connexion, liste, filtre, détail et navigation vers un événement lié",
   expect(await screen.findByText("sshd: authentication failed.")).toBeInTheDocument();
   expect(screen.getByText("PAM: Login session opened.")).toBeInTheDocument();
   const incidentCall = calls.find((c) => c.url.startsWith("/api/incidents?"));
-  expect(incidentCall.options.headers.Authorization).toBe("Bearer tok");
+  expect((incidentCall?.options.headers as Record<string, string>).Authorization).toBe("Bearer tok");
   expect(screen.getByText("2 incident(s) affiché(s) sur 2")).toBeInTheDocument();
 
   await user.selectOptions(screen.getByLabelText("Gravité"), "high");
@@ -93,7 +93,7 @@ test("Échap ferme la fenêtre de détail et rend le focus à la ligne", async (
   mockApi();
   render(<App />);
   await signIn(user);
-  const row = (await screen.findByText("sshd: authentication failed.")).closest("tr");
+  const row = (await screen.findByText("sshd: authentication failed.")).closest("tr") as HTMLElement;
   await user.click(row);
   expect(await screen.findByLabelText("Détail de l'incident")).toBeInTheDocument();
   await user.keyboard("{Escape}");

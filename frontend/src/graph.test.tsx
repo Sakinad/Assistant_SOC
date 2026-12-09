@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import GraphView from "./GraphView.jsx";
-import { layoutGraph, wrapLabel } from "./graphLayout.js";
+import GraphView from "./GraphView";
+import type { Graph } from "./types";
+import { layoutGraph, wrapLabel } from "./graphLayout";
 
-const GRAPH = {
+const GRAPH: Graph = {
   found: true, more: { IntrusionSet: 3, Malware: 0 },
   nodes: [
     { id: "Alert:A1", type: "Alert", label: "sshd: authentication failed." },
@@ -21,7 +22,7 @@ const GRAPH = {
   ],
 };
 
-function respond(status, body) {
+function respond(status: number, body: unknown) {
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) })));
 }
 beforeEach(() => sessionStorage.setItem("token", "t"));

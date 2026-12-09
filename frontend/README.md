@@ -1,4 +1,4 @@
-# Dashboard CyberSOC AI (React + Vite)
+# Dashboard CyberSOC AI (React + TypeScript + Vite)
 
 Interface web des incidents. Elle appelle l'API FastAPI de Sakina (`/login`, `/incidents`,
 `/incidents/{id}/investigate`).
@@ -15,7 +15,8 @@ npm run dev
 
 Puis ouvrir http://localhost:5173 (identifiants de développement : voir `docs/api.md`).
 
-Autres commandes : `npm test` (tests), `npm run build` (version de production dans `dist/`).
+Autres commandes : `npm run typecheck` (vérification TypeScript), `npm test` (tests),
+`npm run build` (typage puis version de production dans `dist/`).
 
 ## Fonctionnement
 
@@ -28,6 +29,11 @@ Autres commandes : `npm test` (tests), `npm run build` (version de production da
 - `src/Incidents.jsx` : tableau et filtres (recherche, gravité, technique MITRE, machine).
   Les filtres s'appliquent dans le navigateur sur les 500 derniers incidents.
 - `src/Detail.jsx` : détail d'un incident et événements liés (réponse de `/investigate`).
+
+## Typage
+
+Les formes des données de l'API (incident, événements liés, graphe) sont décrites dans
+`src/types.ts` : c'est le contrat avec le backend FastAPI. Le mode `strict` de TypeScript est activé.
 
 ## Sécurité
 

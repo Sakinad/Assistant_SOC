@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { AuthError, investigate } from "./api.js";
-import GraphView from "./GraphView.jsx";
-import { Badge } from "./Incidents.jsx";
-import { formatTime } from "./utils.js";
+import { AuthError, errorMessage, investigate } from "./api";
+import type { Investigation } from "./types";
+import GraphView from "./GraphView";
+import { Badge } from "./Incidents";
+import { formatTime } from "./utils";
 
-const dash = (v) => (v === null || v === undefined || v === "" ? "—" : v);
+const dash = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "—" : v);
 
 // Fenêtre de détail d'un incident : résumé et événements liés à gauche, graphe Neo4j à droite.
-export default function Detail({ alertId, onSelect, onClose, onAuthError }) {
-  const [data, setData] = useState(null);
+interface DetailProps {
+  alertId: string;
+  onSelect: (alertId: string) => void;
+  onClose: () => void;
+  onAuthError: (message: string) => void;
+}
+
+export default function Detail({ alertId, onSelect, onClose, onAuthError }: DetailProps) {
+  const [data, setData] = useState<Investigation | null>(null);
   const [error, setError] = useState("");
-  const closeButton = useRef(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -20,10 +28,10 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }) {
     setError("");
     investigate(alertId)
       .then((d) => !cancelled && setData(d))
-      .catch((e) => {
+      .catch((e: unknown) => {
         if (cancelled) return;
         if (e instanceof AuthError) onAuthError(e.message);
-        else setError(e.message);
+        else setError(errorMessage(e));
       });
     return () => { cancelled = true; };
   }, [alertId, onAuthError]);
@@ -34,12 +42,12 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }) {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButton.current?.focus();
-    const onKey = (e) => e.key === "Escape" && closeRef.current();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
-      previous?.focus?.();
+      (previous as HTMLElement | null)?.focus?.();
     };
   }, []);
 

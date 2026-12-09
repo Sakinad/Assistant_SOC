@@ -1,5 +1,5 @@
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
 
 // Le navigateur appelle /api/... ; Vite relaie vers l'API FastAPI de Sakina (port 8000).
 // Cela évite le problème de CORS sans rien modifier côté API.

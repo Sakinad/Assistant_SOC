@@ -1,12 +1,25 @@
-import { LEVELS, formatTime, levelOf } from "./utils.js";
+import type { Filters } from "./types";
+import { LEVELS, formatTime, levelOf } from "./utils";
 
-export function Badge({ severity }) {
+export function Badge({ severity }: { severity: number | null }) {
   const level = levelOf(severity);
   return <span className={`sev ${level.key}`}><i />{level.label} <small>{severity ?? "?"}</small></span>;
 }
 
-export default function Incidents({ rows, total, filters, setFilters, options, selectedId, onSelect }) {
-  const set = (key) => (e) => setFilters({ ...filters, [key]: e.target.value });
+import type { Incident } from "./types";
+
+interface IncidentsProps {
+  rows: Incident[];
+  total: number;
+  filters: Filters;
+  setFilters: (filters: Filters) => void;
+  options: { techniques: string[]; hosts: string[] };
+  selectedId: string | null;
+  onSelect: (alertId: string) => void;
+}
+
+export default function Incidents({ rows, total, filters, setFilters, options, selectedId, onSelect }: IncidentsProps) {
+  const set = (key: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setFilters({ ...filters, [key]: e.target.value });
   return (
     <section>
       <div className="filters" role="search">

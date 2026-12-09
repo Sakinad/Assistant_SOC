@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AuthError, hasToken, listIncidents, login, logout } from "./api.js";
-import Detail from "./Detail.jsx";
-import Incidents from "./Incidents.jsx";
-import Login from "./Login.jsx";
-import { LEVELS, applyFilters, kpis, levelOf, uniqueSorted } from "./utils.js";
+import { AuthError, errorMessage, hasToken, listIncidents, login, logout } from "./api";
+import type { Filters, Incident } from "./types";
+import Detail from "./Detail";
+import Incidents from "./Incidents";
+import Login from "./Login";
+import { LEVELS, applyFilters, kpis, levelOf, uniqueSorted } from "./utils";
 
-const NO_FILTERS = { query: "", level: "", technique: "", host: "" };
+const NO_FILTERS: Filters = { query: "", level: "", technique: "", host: "" };
 
 export default function App() {
   const [authed, setAuthed] = useState(hasToken());
   const [message, setMessage] = useState("");
-  const [incidents, setIncidents] = useState([]);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(false);
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const [selectedId, setSelectedId] = useState(null);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const handleAuthError = useCallback((text) => {
+  const handleAuthError = useCallback((text: string) => {
     logout();
     setAuthed(false);
     setSelectedId(null);
@@ -29,7 +30,7 @@ export default function App() {
       setMessage("");
     } catch (e) {
       if (e instanceof AuthError) handleAuthError(e.message);
-      else setMessage(e.message);
+      else setMessage(errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -37,13 +38,13 @@ export default function App() {
 
   useEffect(() => { if (authed) load(); }, [authed, load]);
 
-  async function handleLogin(username, password) {
+  async function handleLogin(username: string, password: string) {
     try {
       await login(username, password);
       setMessage("");
       setAuthed(true);
     } catch (e) {
-      setMessage(e.message);
+      setMessage(errorMessage(e));
     }
   }
 
