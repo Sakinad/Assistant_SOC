@@ -31,6 +31,9 @@ class SOCService:
     retriever: Any
     knowledge_backend: str = "bm25"
     model: str = "stub"
+    #: "stub" when the triage is a deterministic classifier (no model weights),
+    #: "model" when a real SLM answers. The UI must show it as-is.
+    mode: str = "stub"
     _alerts: dict[str, str] = field(default_factory=dict)
 
     # -- alerts ------------------------------------------------------------
@@ -38,6 +41,14 @@ class SOCService:
         run = self.workflow.start(alert)
         self._alerts[run.thread_id] = str(alert.get("alert_id") or "")
         return self._present(run)
+
+    def list_runs(self) -> list[dict[str, Any]]:
+        """Runs started by this process, newest first (the API has no database)."""
+        thread_ids = list(self._alerts)
+        return [
+            self._present(self.workflow.status(thread_id))
+            for thread_id in reversed(thread_ids)
+        ]
 
     def get(self, thread_id: str) -> dict[str, Any] | None:
         if thread_id not in self._alerts:
@@ -74,18 +85,61 @@ class SOCService:
 
     # -- presentation ------------------------------------------------------
     @staticmethod
-    def _present(run: Any) -> dict[str, Any]:
+    def _knowledge(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Normalise the retrieved evidence into the documented client shape.
+
+        ``index`` is the 1-based rank used by the ``[n]`` markers in
+        ``explanation``; ``snippet`` is a truncated ``text`` so the UI never has
+        to know the internal evidence model.
+        """
+        items = []
+        for rank, item in enumerate(
+            (entry for entry in evidence if entry.get("origin") == "vector"), start=1
+        ):
+            items.append(
+                {
+                    "index": rank,
+                    "ref": item.get("ref") or "",
+                    "title": item.get("title") or "",
+                    "source_type": item.get("source_type") or "",
+                    "score": item.get("score"),
+                    "chunk_id": item.get("chunk_id"),
+                    "snippet": (item.get("text") or "")[:400],
+                }
+            )
+        return items
+
+    @staticmethod
+    def _explanation(triage: dict[str, Any] | None, knowledge: list[dict[str, Any]]) -> str | None:
+        """Readable summary with the same markers as ``knowledge[].index``.
+
+        It is composed, never generated: the triage sentence comes from the
+        classifier, the citations are read from the retrieved passages.
+        """
+        parts: list[str] = []
+        summary = (triage or {}).get("explanation")
+        if summary:
+            parts.append(str(summary).strip())
+        markers = [f"[{item['index']}] {item['ref']}" for item in knowledge[:3] if item["ref"]]
+        if markers:
+            parts.append("Sources : " + ", ".join(markers))
+        return " · ".join(parts) if parts else None
+
+    def _present(self, run: Any) -> dict[str, Any]:
         state = run.state or {}
         evidence = state.get("evidence") or []
+        knowledge = self._knowledge(evidence)
         return {
             "thread_id": run.thread_id,
             "status": run.status,
+            "mode": self.mode,
             "alert_id": (state.get("alert") or {}).get("alert_id"),
             "triage": state.get("triage"),
+            "explanation": self._explanation(state.get("triage"), knowledge),
+            "knowledge": knowledge,
             "risk": state.get("risk"),
             "proposed_action": state.get("proposed_action"),
             "pending": run.pending,
-            "knowledge": [item for item in evidence if item.get("origin") == "vector"],
             "findings": state.get("findings") or [],
             "execution_result": state.get("execution_result"),
             "approval": state.get("approval"),
@@ -97,6 +151,7 @@ class SOCService:
             "status": "ok",
             "knowledge_backend": self.knowledge_backend,
             "model": self.model,
+            "mode": self.mode,
             "alerts_tracked": len(self._alerts),
             "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         }

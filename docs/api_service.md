@@ -1,98 +1,297 @@
-# API — exposer le workflow SOC
+# API — contrat figé pour le dashboard
 
-> Cinq routes, un jeton, aucune dépendance GPU. Objectif : que le dashboard et la
-> démo puissent piloter le workflow sans passer par un script.
+**Version du contrat : 0.2.0** (`/health.api_version`). Ce document est la
+référence pour les types TypeScript. Toute évolution incompatible passe par une
+version mineure et une note ici — pas par un changement silencieux.
 
-## Démarrage
+## 1. Lancer le service
 
-```bash
-# API ouverte (lab seulement)
-python scripts/serve_api.py
-
-# avec jeton
-export CYBERSOC_API_TOKEN="secret"        # PowerShell : $env:CYBERSOC_API_TOKEN="secret"
-python scripts/serve_api.py
-
-# avec l'index Chroma au lieu du BM25
-python scripts/serve_api.py --vector
+```powershell
+# PowerShell — API sur le port 8001
+cd "D:\PROJET SOC"
+$env:CYBERSOC_API_TOKEN = "demo-maroua"        # jeton de la démo
+.\.venv\Scripts\python.exe scripts\serve_api.py --port 8001
 ```
 
-Documentation interactive : `http://127.0.0.1:8000/docs`.
-
-Le service démarre en **mode dégradé assumé** : modèle de triage stub, outils SOC
-mockés, mais corpus réel (7 148 passages). `/health` annonce le backend de
-retrieval (`bm25` ou `chroma`), il n'y a donc pas d'ambiguïté sur ce qui tourne.
-
-## Routes
-
-| Méthode | Route | Rôle |
-|---|---|---|
-| GET | `/health` | état, version, backend, mode d'authentification |
-| POST | `/alerts` | démarre le workflow, renvoie un `thread_id` et l'action en attente |
-| GET | `/alerts/{id}` | état courant : triage, preuves citées, risque, audit |
-| POST | `/alerts/{id}/decision` | `approved` ou `rejected`, avec approbateur |
-| GET | `/knowledge/search?q=&top_k=` | recherche documentaire directe |
-
-Toutes les routes sauf `/health` exigent `Authorization: Bearer <token>` quand
-`CYBERSOC_API_TOKEN` est défini. Sans jeton, `/health` répond `"auth": "open"`.
-
-## Exemple complet
+En bash :
 
 ```bash
-curl -s localhost:8000/alerts -H "Authorization: Bearer secret" \
-  -H "Content-Type: application/json" \
-  -d '{"alert_id":"lab-5760","hostname":"victime-ubuntu","rule_id":"5760",
-       "rule_desc":"sshd: authentication failed.","src_ip":"192.168.56.20","user":"root"}'
+export CYBERSOC_API_TOKEN="demo-maroua"
+python scripts/serve_api.py --port 8001
 ```
+
+Sorties attendues au démarrage :
+
+```
+retrieval : bm25
+docs      : http://127.0.0.1:8001/docs
+```
+
+- `--vector` bascule sur l'index Chroma (plus lent au démarrage, même contrat).
+- Sans `CYBERSOC_API_TOKEN`, l'API démarre **ouverte** et affiche un
+  avertissement ; `/health.auth` vaut alors `open`.
+
+## 2. Authentification
+
+Toutes les routes sauf `/health` exigent l'en-tête :
+
+```
+Authorization: Bearer demo-maroua
+```
+
+Le jeton se transmet de trois façons, au choix :
+
+| Contexte | Comment |
+|---|---|
+| Dashboard (navigateur) | champ « jeton » de l'en-tête, stocké en `localStorage` |
+| `curl` / PowerShell | `-Headers @{ Authorization = "Bearer demo-maroua" }` |
+| Script Python | `httpx.get(url, headers={"Authorization": f"Bearer {TOKEN}"})` |
+
+Réponses d'erreur d'authentification : `401` avec
+`{"detail": "missing bearer token"}` ou `{"detail": "invalid token"}`.
+
+## 3. Objet `AlertRun` — la réponse de `POST /alerts`, `GET /alerts/{id}`
+
+Exemple **réel** (alerte `lab-5760`, tronqué à 3 passages sur 5) :
 
 ```json
 {
   "thread_id": "lab-5760",
   "status": "awaiting_approval",
-  "triage": {"category": "brute_force", "severity": "medium", "mitre": "T1110"},
-  "knowledge": [{"ref": "T1110", "title": "Brute Force", "score": 19.302}],
-  "risk": {"score": 45, "level": "medium"},
-  "proposed_action": {"action_type": "block_ip", "target": "192.168.56.20",
-                      "requires_approval": true},
-  "pending": {"type": "approval_request"}
+  "mode": "stub",
+  "alert_id": "lab-5760",
+  "triage": {
+    "alert_id": "lab-5760",
+    "category": "brute_force",
+    "severity": "medium",
+    "mitre": "T1110",
+    "explanation": "Matched the keyword 'authentication failed' in the alert."
+  },
+  "explanation": "Matched the keyword 'authentication failed' in the alert. · Sources : [1] T1110, [2] T1558.003, [3] T1557.001",
+  "knowledge": [
+    {
+      "index": 1,
+      "ref": "T1110",
+      "title": "Brute Force",
+      "source_type": "attack",
+      "score": 19.302,
+      "chunk_id": "attack-T1110::0000",
+      "snippet": "Brute Force (T1110) — ATT&CK technique Tactics: credential access ..."
+    }
+  ],
+  "risk": {
+    "alert_id": "lab-5760",
+    "score": 45,
+    "level": "medium",
+    "justification": "triage severity medium (+30); asset criticality medium (+5); Wazuh level 10 (+10) = 45.",
+    "signals": []
+  },
+  "proposed_action": {
+    "alert_id": "lab-5760",
+    "action_type": "block_ip",
+    "target": "192.168.56.20",
+    "reason": "brute force from a single source",
+    "risk_level": "medium",
+    "requires_approval": true,
+    "dry_run": true
+  },
+  "pending": { "...": "état d'interruption LangGraph, opaque pour l'UI" },
+  "findings": ["Tool get_related_alerts unavailable: unknown alert_id lab-5760."],
+  "execution_result": null,
+  "approval": null,
+  "audit": [ { "step": "triage", "...": "..." } ]
 }
 ```
 
-```bash
-curl -s -X POST localhost:8000/alerts/lab-5760/decision \
-  -H "Authorization: Bearer secret" -H "Content-Type: application/json" \
-  -d '{"decision":"approved","approver":"maroua"}'
+### Champs
+
+| Champ | Type | Null ? | Sens |
+|---|---|---|---|
+| `thread_id` | `string` | non | Identifiant du run = `alert_id` à la création |
+| `status` | `"awaiting_approval" \| "completed" \| "failed"` | non | À comparer tel quel pour afficher le badge |
+| `mode` | `"stub" \| "model"` | non | Voir §4 : à afficher honnêtement |
+| `alert_id` | `string` | non | Identifiant de l'alerte source |
+| `triage` | `Triage` | oui | `null` si l'alerte n'a pas été classée |
+| `explanation` | `string` | oui | Résumé + citations, voir §5 |
+| `knowledge` | `KnowledgeItem[]` | non (peut être `[]`) | Passages cités, voir §6 |
+| `risk` | `Risk` | oui | `{alert_id, score: 0-100, level, justification, signals[]}` |
+| `proposed_action` | `ResponseAction` | oui | `{alert_id?, action_type, target, reason, risk_level, requires_approval: true, dry_run}` |
+| `pending` | `object \| null` | oui | Payload d'interruption ; ne pas interpréter |
+| `findings` | `string[]` | non | Constats texte de la boucle d'investigation (outil indisponible, corrélation, etc.) |
+| `execution_result` | `object \| null` | oui | Présent après exécution (`executed: boolean`) |
+| `approval` | `"approved" \| "rejected" \| null` | oui | Décision humaine enregistrée |
+| `audit` | `object[]` | non | Journal chaîné ; afficher tel quel en JSON |
+
+`Triage` : `{alert_id: string, category: string, severity: string,
+mitre: string | null, explanation?: string | null}`.
+
+## 4. `mode` — ne jamais mentir dans l'interface
+
+| Valeur | Signification | Ce que l'UI doit afficher |
+|---|---|---|
+| `stub` | classeur déterministe par mots-clés, **aucun poids de modèle** | « modèle factice — démo » |
+| `model` | SLM réel (Qwen) chargé | « Qwen2.5 » (ou le nom de `/health.model`) |
+
+La valeur est disponible **par run** (`run.mode`) et **globalement**
+(`/health.mode`). Elle change sans redémarrage de l'UI : rafraîchir la file
+suffit.
+
+## 5. `explanation` — composé, jamais généré
+
+Format : `"<phrase du triage> · Sources : [1] T1110, [2] T1558.003, [3] T1557.001"`.
+
+- La phrase vient du classifieur (`triage.explanation`).
+- Les marqueurs `[n]` renvoient à `knowledge[n-1].index` — **même numérotation**,
+  donc un clic sur `[2]` peut surligner `knowledge` d'index 2.
+- Pas de préfixes `[V…]` / `[K…]` : il n'existe qu'un seul pool de passages cités.
+  Les apports du graphe arrivent dans `findings` (structurés), pas sous forme de
+  texte citable. Le jour où l'agent KG produira des passages textuels, ils
+  recevront `source_type: "graph"` et resteront dans `knowledge` — le contrat ne
+  changera pas.
+
+Si `knowledge` est vide (refus ou base indisponible), `explanation` ne contient
+que la phrase du triage, ou vaut `null`.
+
+## 6. `knowledge[]` — le passage cité
+
+| Champ | Type | Sens |
+|---|---|---|
+| `index` | `number` | Rang 1-based, identique au marqueur `[n]` |
+| `ref` | `string` | `T1110`, `CVE-2021-44228`, `CWE-89`… |
+| `title` | `string` | Nom lisible |
+| `source_type` | `"attack" \| "cwe" \| "kev" \| "cti" \| "graph"` | Provenance |
+| `score` | `number \| null` | BM25 (non borné) ou cosinus (0-1) : **ne pas afficher comme un pourcentage** |
+| `chunk_id` | `string \| null` | Identifiant stable du fragment |
+| `snippet` | `string` | 400 premiers caractères du passage |
+
+## 7. Décider
+
+```http
+POST /alerts/{thread_id}/decision
+Authorization: Bearer demo-maroua
+Content-Type: application/json
+
+{ "decision": "approved", "approver": "maroua", "comment": "blocage confirmé" }
 ```
 
-Réponse : `status: completed`, `approval: approved`, `execution_result.executed: true`
-(exécution dans le sandbox, journal chaîné par hash).
+- `decision` : `"approved"` ou `"rejected"` (autre valeur → `422`).
+- `approver` : 1 à 64 caractères, obligatoire.
+- `comment` : 300 caractères maximum, optionnel.
+- Réponse : l'`AlertRun` complet, `status` passé à `completed`.
 
-## Règles de comportement
+## 8. Autres routes
 
-| Situation | Réponse |
+| Route | Réponse |
 |---|---|
-| alerte sans `alert_id` ou `hostname` | 422 |
-| `thread_id` inconnu | 404 |
-| décision sur un run déjà terminé | 409 |
-| jeton absent ou faux | 401 |
-| décision `rejected` | 200, `execution_result.executed = false` |
+| `GET /health` | `{status, api_version, mode, model, knowledge_backend, auth, alerts_tracked, checked_at}` |
+| `GET /alerts` | `AlertRun[]`, plus récent d'abord |
+| `GET /knowledge/search?q=…&top_k=1..10` | `KnowledgeItem[]` (mêmes champs que §6) |
 
-Le refus est un résultat normal, pas une erreur : le workflow se termine en
-`completed` avec `approval: rejected` et un enregistrement `skipped`. C'est le
-comportement attendu d'un SOC — ne rien faire est une décision.
+## 9. Erreurs
 
-## Ce qui reste hors de l'API
+| Code | Cas | Corps |
+|---|---|---|
+| `401` | jeton absent ou faux | `{"detail": "invalid token"}` |
+| `404` | `thread_id` inconnu | `{"detail": "unknown thread_id"}` |
+| `409` | décision sur un run déjà terminé | `{"detail": "workflow is completed"}` |
+| `422` | corps invalide (champ manquant, valeur hors liste) | erreur pydantic standard |
 
-- **Pas de persistance** : les runs vivent en mémoire du processus (le
-  checkpointer LangGraph garde l'état du graphe, pas l'index des threads). Un
-  redémarrage perd la liste ; les démos doivent tourner dans une seule session.
-- **Pas de multi-utilisateur** : un jeton unique, pas de rôles. Pour un vrai
-  déploiement : OIDC + rôles `analyst` / `approver`.
-- **Le modèle reste un stub.** L'API est prête pour le modèle fine-tuné de Fati
-  (`triage_llm=` dans `build_workflow`), mais rien n'est branché ici.
+## 10. Types TypeScript prêts à copier
 
-## Tests
+```ts
+export type RunMode = "stub" | "model";
 
-10 tests (`tests/test_api.py`) : authentification, démarrage, relecture,
-approbation, refus, double décision, alerte incomplète, recherche, mode sans
-jeton. Suite complète : 305 tests.
+export interface Triage {
+  alert_id: string;
+  category: string;
+  severity: string;
+  mitre: string | null;
+  explanation?: string | null;
+}
+
+export interface KnowledgeItem {
+  index: number;
+  ref: string;
+  title: string;
+  source_type: "attack" | "cwe" | "kev" | "cti" | "graph" | string;
+  score: number | null;
+  chunk_id: string | null;
+  snippet: string;
+}
+
+export interface Risk {
+  alert_id: string;
+  score: number;            // 0-100
+  level: "low" | "medium" | "high";
+  justification: string;
+  signals: string[];
+}
+
+export type ActionType =
+  | "block_ip" | "isolate_host" | "disable_user" | "create_ticket" | "collect_logs";
+
+export interface ResponseAction {
+  alert_id?: string | null;
+  action_type: ActionType;
+  target: string;
+  reason: string;
+  risk_level: "low" | "medium" | "high";
+  requires_approval: true;   // le prototype n'exécute jamais sans accord
+  dry_run: boolean;
+}
+
+export interface AlertRun {
+  thread_id: string;
+  status: "awaiting_approval" | "completed" | "failed";
+  mode: RunMode;
+  alert_id: string;
+  triage: Triage | null;
+  explanation: string | null;
+  knowledge: KnowledgeItem[];
+  risk: Risk | null;
+  proposed_action: ResponseAction | null;
+  pending: Record<string, unknown> | null;
+  findings: string[];
+  execution_result: Record<string, unknown> | null;
+  approval: "approved" | "rejected" | null;
+  audit: Array<Record<string, unknown>>;
+}
+
+export interface Health {
+  status: string;
+  api_version: string;
+  mode: RunMode;
+  model: string;
+  knowledge_backend: "bm25" | "chroma" | string;
+  auth: "token" | "open";
+  alerts_tracked: number;
+  checked_at: string;
+}
+```
+
+## 11. Vérifier en trois commandes
+
+```powershell
+$h = @{ Authorization = "Bearer demo-maroua" }
+Invoke-RestMethod -Uri "http://127.0.0.1:8001/health"
+
+$body = @{ alert_id = "demo-1"; hostname = "victime-ubuntu"; rule_id = "5760"
+           rule_desc = "sshd: authentication failed."; user = "root" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8001/alerts" `
+  -Headers $h -ContentType "application/json" -Body $body
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8001/alerts/demo-1/decision" `
+  -Headers $h -ContentType "application/json" `
+  -Body (@{ decision = "approved"; approver = "maroua" } | ConvertTo-Json)
+```
+
+## 12. Limites connues (à ne pas contourner côté UI)
+
+- **Pas de pagination** : `GET /alerts` renvoie tout ; le service garde les runs
+  **en mémoire**. Un redémarrage de l'API vide la file — l'historique durable
+  n'existe pas encore.
+- **Un seul processus** : pas de persistance partagée entre deux instances.
+- `pending` est un détail interne de LangGraph : l'afficher en JSON brut, jamais
+  le parser.
+- Le score de `knowledge[]` n'est pas une probabilité : ne pas le rendre en
+  pourcentage ni en jauge de confiance.
