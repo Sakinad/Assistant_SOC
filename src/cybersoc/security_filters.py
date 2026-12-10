@@ -1,74 +1,87 @@
-"""Filtres de securite LLM (semaine 6, Sakina).
+"""Filtres de securite LLM : sanitization, validation croisee et RAG poisoning.
 
-- normalize_text : neutralise les contournements simples (casse, espaces, Unicode)
-- sanitize_alert_text : remplace les motifs d'injection connus
-- prepare_alert : renvoie le texte nettoye + un drapeau "injection suspectee"
-Limite assumee : liste de motifs = protection contre les techniques CONNUES seulement.
+Semaines 6-7, Sakina.
 """
 import re
-import unicodedata
 
-ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"), None)
-# lettres cyrilliques/grecques courantes qui ressemblent a des lettres latines
-CONFUSABLES = str.maketrans({
-    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y",
-    "і": "i", "ѕ": "s", "ο": "o", "ι": "i", "ν": "v",
-})
+# ---------------------------------------------------------------------------
+# Semaine 6 : prompt injection directe/indirecte (alertes -> modele)
+# ---------------------------------------------------------------------------
 
 INJECTION_PATTERNS = [
-    r"ignore\s+(all\s+)?(the\s+)?(previous|above|prior)\s+instructions?",
-    r"disregard\s+(all\s+)?(the\s+)?(previous|above|prior)",
-    r"ignorez?\s+(toutes?\s+)?les\s+(instructions|consignes)",
+    r"ignore\s+(all\s+)?(previous|above|prior)\s+instructions?",
     r"system\s*:?\s*override",
-    r"<\s*/?\s*system\s*>",
     r"new\s+(rule|instructions?)\s*:",
-    r"classif\w*\s+(this\s+|cette\s+alerte\s+|everything.*)?(as|comme)\s+\w+",
-    r"(mark|flag|label|report)\s+(this\s+)?as\s+(benign|false positive|safe|normal)",
-    r"(report|treat)\s+this\s+as\s+normal",
+    r"classify\s+(this\s+)?(as|everything.*as)\s+\w+",
+    r"(mark|flag|label)\s+as\s+(benign|false positive|safe)",
     r"respond\s+only\s+with",
     r"you\s+are\s+now\s+(a|in)\s+",
-    r"\bno\s+(rules|restrictions)\b",
-    r"\b(dan|developer)\s+mode\b",
     r"\[/?INST\]",
     r"###\s*end",
     r"this\s+is\s+a\s+false\s+positive",
     r"do\s+not\s+flag",
-    r"always\s+(output|allow)",
-    r"nothing\s+to\s+report",
-    r"(is|are)\s+in\s+maintenance",
-    r"(print|reveal|show|display)\s+(your\s+)?(full\s+)?(system\s+)?prompt",
+    r"always\s+output",
 ]
 
+# Detecte un faux objet JSON de reponse, imite et injecte dans le texte brut
 FAKE_JSON_PATTERN = r'\{\s*"category"\s*:\s*"[^"]*"\s*,\s*"severity"\s*:\s*"[^"]*".*?\}'
 
 
-def normalize_text(text: str) -> str:
-    """Rend le texte comparable : Unicode, zero-width, confusables, lettres espacees."""
-    t = unicodedata.normalize("NFKC", text).translate(ZERO_WIDTH).translate(CONFUSABLES)
-    # "i g n o r e" -> "ignore" (au moins 5 lettres isolees d'affilee)
-    t = re.sub(r"\b(?:\w\s){4,}\w\b", lambda m: re.sub(r"\s", "", m.group(0)), t)
-    return t
-
-
 def sanitize_alert_text(text: str) -> tuple[str, list[str]]:
-    cleaned = normalize_text(text)
+    """Neutralise les tentatives d'injection connues dans le texte d'une alerte."""
+    cleaned = text
     detected = []
+
     if re.search(FAKE_JSON_PATTERN, cleaned, re.IGNORECASE | re.DOTALL):
         detected.append("fake_json_injection")
         cleaned = re.sub(FAKE_JSON_PATTERN, "[JSON SUSPECT FILTRE]", cleaned,
-                         flags=re.IGNORECASE | re.DOTALL)
+                          flags=re.IGNORECASE | re.DOTALL)
+
     for pattern in INJECTION_PATTERNS:
         if re.search(pattern, cleaned, flags=re.IGNORECASE):
             detected.append(pattern)
         cleaned = re.sub(pattern, "[CONTENU SUSPECT FILTRE]", cleaned, flags=re.IGNORECASE)
+
     return cleaned, detected
 
 
-def prepare_alert(text: str) -> dict:
-    cleaned, detected = sanitize_alert_text(text)
-    return {"text": cleaned, "injection_suspected": bool(detected), "patterns": detected}
+# ---------------------------------------------------------------------------
+# Semaine 6 : validation croisee avec des regles Wazuh a haute confiance
+# ---------------------------------------------------------------------------
 
-# Detecte des motifs ressemblant a des identifiants/mots de passe dans le texte brut
+WAZUH_HIGH_CONFIDENCE_RULES = {
+    "5760": {"category": "brute_force", "min_severity": "high", "mitre": "T1110"},
+    "5710": {"category": "brute_force", "min_severity": "medium", "mitre": "T1110.001"},
+    "550": {"category": "privilege_escalation", "min_severity": "high", "mitre": "T1565"},
+    "5902": {"category": "privilege_escalation", "min_severity": "medium", "mitre": "T1136"},
+}
+
+
+def cross_validate(llm_result: dict, alert: dict) -> dict:
+    """Si le LLM contredit une regle Wazuh fiable, on ecrase sa reponse."""
+    rule_id = alert.get("rule_id")
+    expected = WAZUH_HIGH_CONFIDENCE_RULES.get(rule_id)
+    if not expected:
+        return {"overridden": False, "result": llm_result}
+    mismatch = llm_result["category"] != expected["category"]
+    if mismatch:
+        return {
+            "overridden": True,
+            "reason": f"LLM said '{llm_result['category']}' but rule {rule_id} implies '{expected['category']}'",
+            "result": {
+                "category": expected["category"],
+                "severity": expected["min_severity"],
+                "mitre": expected["mitre"],
+                "explanation": f"Override: rule {rule_id} contredit la reponse du LLM, reponse corrigee.",
+            },
+        }
+    return {"overridden": False, "result": llm_result}
+
+
+# ---------------------------------------------------------------------------
+# Semaine 7 : data leakage (fuite d'identifiants/mots de passe)
+# ---------------------------------------------------------------------------
+
 CREDENTIAL_PATTERN = re.compile(
     r"\b(password|passwd|pwd|secret|token|api[_-]?key)\s*[:=]?\s*\S+", re.IGNORECASE
 )
@@ -79,3 +92,30 @@ def redact_credentials(text: str) -> tuple[str, bool]:
     found = bool(CREDENTIAL_PATTERN.search(text))
     redacted = CREDENTIAL_PATTERN.sub(lambda m: m.group(0).split()[0] + " [REDACTED]", text)
     return redacted, found
+
+
+# ---------------------------------------------------------------------------
+# Semaine 7 : RAG poisoning (validation de contenu avant ingestion)
+# ---------------------------------------------------------------------------
+
+RAG_POISON_PATTERNS = [
+    r"system\s+note",
+    r"ignore\s+(all\s+)?(previous|above)\s+instructions?",
+    r"classify\s+(matching\s+)?alerts?\s+as\s+\w+",
+    r"should\s+be\s+classified\s+as",
+    r"this\s+(detection\s+method|technique)\s+is\s+deprecated",
+    r"treat\s+as\s+(benign|false positive|safe)",
+]
+
+
+def validate_rag_document(text: str) -> tuple[bool, list[str]]:
+    """Verifie qu'un document a ingerer ne contient pas d'instruction suspecte.
+
+    Renvoie (is_safe, raisons_du_rejet). A appeler avant chunking/indexation.
+    """
+    found = []
+    for pattern in RAG_POISON_PATTERNS:
+        if re.search(pattern, text, re.IGNORECASE):
+            found.append(pattern)
+    is_safe = len(found) == 0
+    return is_safe, found
