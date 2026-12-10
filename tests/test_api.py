@@ -176,3 +176,22 @@ def test_the_api_can_run_without_a_token(tmp_path) -> None:
 
     assert open_client.get("/health").json()["auth"] == "open"
     assert open_client.post("/alerts", json=ALERT).status_code == 200
+
+def test_the_payload_carries_the_mode_and_a_readable_explanation(client) -> None:
+    body = client.post("/alerts", json=ALERT, headers=_auth()).json()
+
+    assert body["mode"] == "stub"
+    assert body["explanation"]
+    assert body["knowledge"]
+    first = body["knowledge"][0]
+    assert first["index"] == 1
+    assert first["ref"] == "T1110"
+    assert first["snippet"]
+    assert f"[1] {first['ref']}" in body["explanation"]
+
+
+def test_health_exposes_the_same_mode(client) -> None:
+    health = client.get("/health").json()
+
+    assert health["mode"] == "stub"
+    assert health["knowledge_backend"] in {"bm25", "chroma"}
