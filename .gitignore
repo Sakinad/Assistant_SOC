@@ -71,7 +71,3 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
-*.db
-alerts_*.json
-alerts.db
-venv/

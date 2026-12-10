@@ -1,0 +1,37 @@
+{
+  "tag": "qwen2.5-3b_qlora_3ep",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "precision": "fp16",
+  "adapter": "/content/drive/MyDrive/cybersoc/adapters/qwen2.5-3b_qlora/adapter",
+  "gpu": "Tesla T4",
+  "date": "2026-12-01T23:57:57",
+  "load_time_s": 15.2,
+  "vram_after_load_gb": 5.76,
+  "prompt_tokens": 212,
+  "new_tokens": 96,
+  "repeats": 3,
+  "modes": {
+    "kv_cache": {
+      "ttft_s": 0.105,
+      "latency_s_mean": 5.397,
+      "latency_s_std": 0.441,
+      "tokens_per_s": 17.8,
+      "decode_tokens_per_s": 18.0,
+      "peak_vram_gb": 5.78
+    },
+    "no_kv_cache": {
+      "ttft_s": 0.118,
+      "latency_s_mean": 14.381,
+      "latency_s_std": 0.365,
+      "tokens_per_s": 6.7,
+      "decode_tokens_per_s": 6.7,
+      "peak_vram_gb": 5.78
+    }
+  },
+  "kv_cache_speedup": 2.66,
+  "kv_cache_equal_outputs": {
+    "identical": 3,
+    "checked": 3,
+    "first_divergence_token": []
+  }
+}

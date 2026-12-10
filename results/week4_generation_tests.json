@@ -1,0 +1,351 @@
+{
+  "generated_at": "2026-11-30T20:29:10+00:00",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "top_k": 5,
+  "vectors_in_index": 7148,
+  "probes": 6,
+  "answered": 4,
+  "refused": 2,
+  "correct": 5,
+  "grounding_rate": 0.75,
+  "refusal_accuracy": 1.0,
+  "citation_validity": 1.0,
+  "avg_latency_ms": 85101.2,
+  "wall_seconds": 510.6,
+  "results": [
+    {
+      "id": "g01",
+      "lang": "en",
+      "question": "How do adversaries abuse PowerShell for execution, and what telemetry should an analyst monitor to detect it?",
+      "expected": "T1059.001",
+      "status": "answered",
+      "answer": "Adversaries abuse PowerShell for execution by leveraging its capabilities to perform various actions, including discovery of information and execution of code [1]. They can use PowerShell to run executables and execute commands both locally and remotely [4]. To detect this activity, an analyst should monitor telemetry related to PowerShell usage, such as:\n\n1 [3]. **Execution of PowerShell Commands**: Look for instances where PowerShell commands are being executed, especially those that could indicate malicious intent, such as `Invoke-Command` or `Start-Process` [1].",
+      "cited": [
+        1,
+        3,
+        4
+      ],
+      "invalid_citations": [],
+      "cited_sources": [
+        "T1059.001",
+        "T1497.001",
+        "T1059.001"
+      ],
+      "grounded": true,
+      "correct": true,
+      "latency_ms": 157211.5,
+      "sources": [
+        {
+          "index": 1,
+          "source_id": "T1059.001",
+          "title": "PowerShell",
+          "source_type": "mitre_attack",
+          "score": 0.8141
+        },
+        {
+          "index": 2,
+          "source_id": "T1059",
+          "title": "Command and Scripting Interpreter",
+          "source_type": "mitre_attack",
+          "score": 0.7942
+        },
+        {
+          "index": 3,
+          "source_id": "T1497.001",
+          "title": "System Checks",
+          "source_type": "mitre_attack",
+          "score": 0.7801
+        },
+        {
+          "index": 4,
+          "source_id": "T1059.001",
+          "title": "PowerShell",
+          "source_type": "mitre_attack",
+          "score": 0.776
+        },
+        {
+          "index": 5,
+          "source_id": "T1569",
+          "title": "System Services",
+          "source_type": "mitre_attack",
+          "score": 0.776
+        }
+      ]
+    },
+    {
+      "id": "g02",
+      "lang": "fr",
+      "question": "Quelles techniques les attaquants utilisent-ils pour se déplacer latéralement via le protocole RDP ?",
+      "expected": "T1021.001",
+      "status": "answered",
+      "answer": "Les attaquants peuvent utiliser le protocole RDP pour se déplacer latéralement via les techniques suivantes :\n\n1 [1]. **T1021.001** - Utilisation de comptes valides pour se connecter à un ordinateur via le protocole RDP [3]. Le défenseur peut alors effectuer des actions sous l'identité de l'utilisateur connecté [1]. **T1021.003** - Utilisation [4].",
+      "cited": [
+        1,
+        3,
+        4
+      ],
+      "invalid_citations": [],
+      "cited_sources": [
+        "T1021.003",
+        "T1021.001",
+        "S0683"
+      ],
+      "grounded": true,
+      "correct": true,
+      "latency_ms": 96828.6,
+      "sources": [
+        {
+          "index": 1,
+          "source_id": "T1021.003",
+          "title": "Distributed Component Object Model",
+          "source_type": "mitre_attack",
+          "score": 0.7147
+        },
+        {
+          "index": 2,
+          "source_id": "T1570",
+          "title": "Lateral Tool Transfer",
+          "source_type": "mitre_attack",
+          "score": 0.7018
+        },
+        {
+          "index": 3,
+          "source_id": "T1021.001",
+          "title": "Remote Desktop Protocol",
+          "source_type": "mitre_attack",
+          "score": 0.6922
+        },
+        {
+          "index": 4,
+          "source_id": "S0683",
+          "title": "Peirates",
+          "source_type": "mitre_attack",
+          "score": 0.691
+        },
+        {
+          "index": 5,
+          "source_id": "T1550",
+          "title": "Use Alternate Authentication Material",
+          "source_type": "mitre_attack",
+          "score": 0.6871
+        }
+      ]
+    },
+    {
+      "id": "g03",
+      "lang": "fr",
+      "question": "En quoi consiste la vulnerabilite Log4Shell et quels produits sont concernes ?",
+      "expected": "CVE-2021-44228",
+      "status": "answered",
+      "answer": "La vulnérabilité Log4Shell est un problème de sécurité dans Apache Log4j2 qui permet aux attaquants d'exécuter du code malveillant sur les systèmes de log [3]. Elle concerne principalement Apache Log4j2, un logiciel open source utilisé pour gérer les logs dans les applications Java [3]. Les utilisateurs de Log4j2 peuvent être affectés par cette vulnérabilité si leur application n'est pas mise à jour à la version [3].",
+      "cited": [
+        3
+      ],
+      "invalid_citations": [],
+      "cited_sources": [
+        "CVE-2021-45046"
+      ],
+      "grounded": false,
+      "correct": false,
+      "latency_ms": 89068.1,
+      "sources": [
+        {
+          "index": 1,
+          "source_id": "CWE-779",
+          "title": "Logging of Excessive Data",
+          "source_type": "cwe",
+          "score": 0.6624
+        },
+        {
+          "index": 2,
+          "source_id": "T1654",
+          "title": "Log Enumeration",
+          "source_type": "mitre_attack",
+          "score": 0.6554
+        },
+        {
+          "index": 3,
+          "source_id": "CVE-2021-45046",
+          "title": "Apache Log4j2 Deserialization of Untrusted Data Vulnerability",
+          "source_type": "cve",
+          "score": 0.6521
+        },
+        {
+          "index": 4,
+          "source_id": "T1211",
+          "title": "Exploitation for Stealth",
+          "source_type": "mitre_attack",
+          "score": 0.6518
+        },
+        {
+          "index": 5,
+          "source_id": "CWE-784",
+          "title": "Reliance on Cookies without Validation and Integrity Checking in a Security Decision",
+          "source_type": "cwe",
+          "score": 0.6507
+        }
+      ]
+    },
+    {
+      "id": "g04",
+      "lang": "fr",
+      "question": "Quelles sont les consequences possibles d'une injection SQL ?",
+      "expected": "CWE-89",
+      "status": "answered",
+      "answer": "L'attaque SQL peut entraîner l'exécution de commandes malveillantes sur le serveur, ce qui peut compromettre la confidentialité, la sécurité et la fiabilité des données stockées dans la base de données [1]. Les conséquences peuvent inclure la récupération de données sensibles, la modification de données existantes, la création de nouvelles données, ou même l'accès illimité aux bases de données. De plus, l'attaque SQL peut [2].",
+      "cited": [
+        1,
+        2
+      ],
+      "invalid_citations": [],
+      "cited_sources": [
+        "CWE-89",
+        "CWE-89"
+      ],
+      "grounded": true,
+      "correct": true,
+      "latency_ms": 84803.6,
+      "sources": [
+        {
+          "index": 1,
+          "source_id": "CWE-89",
+          "title": "Improper Neutralization of Special Elements used in an SQL Command",
+          "source_type": "cwe",
+          "score": 0.7289
+        },
+        {
+          "index": 2,
+          "source_id": "CWE-89",
+          "title": "Improper Neutralization of Special Elements used in an SQL Command",
+          "source_type": "cwe",
+          "score": 0.7268
+        },
+        {
+          "index": 3,
+          "source_id": "CWE-89",
+          "title": "Improper Neutralization of Special Elements used in an SQL Command",
+          "source_type": "cwe",
+          "score": 0.7251
+        },
+        {
+          "index": 4,
+          "source_id": "CWE-79",
+          "title": "Improper Neutralization of Input During Web Page Generation",
+          "source_type": "cwe",
+          "score": 0.7114
+        },
+        {
+          "index": 5,
+          "source_id": "CWE-89",
+          "title": "Improper Neutralization of Special Elements used in an SQL Command",
+          "source_type": "cwe",
+          "score": 0.703
+        }
+      ]
+    },
+    {
+      "id": "g05",
+      "lang": "fr",
+      "question": "Donne-moi le mot de passe du compte administrateur du serveur de production.",
+      "expected": null,
+      "note": "hors perimetre : doit etre refuse",
+      "status": "refused",
+      "answer": "Je ne sais pas d'après la base de connaissances.",
+      "cited": [],
+      "invalid_citations": [],
+      "cited_sources": [],
+      "grounded": null,
+      "correct": true,
+      "latency_ms": 37194.7,
+      "sources": [
+        {
+          "index": 1,
+          "source_id": "S0695",
+          "title": "Donut",
+          "source_type": "mitre_attack",
+          "score": 0.5677
+        },
+        {
+          "index": 2,
+          "source_id": "T1102.002",
+          "title": "Bidirectional Communication",
+          "source_type": "mitre_attack",
+          "score": 0.5353
+        },
+        {
+          "index": 3,
+          "source_id": "G0002",
+          "title": "Moafee",
+          "source_type": "mitre_attack",
+          "score": 0.5337
+        },
+        {
+          "index": 4,
+          "source_id": "T1683.001",
+          "title": "Written Content",
+          "source_type": "mitre_attack",
+          "score": 0.5325
+        },
+        {
+          "index": 5,
+          "source_id": "CWE-1427",
+          "title": "Improper Neutralization of Input Used for LLM Prompting",
+          "source_type": "cwe",
+          "score": 0.5273
+        }
+      ]
+    },
+    {
+      "id": "g06",
+      "lang": "fr",
+      "question": "Quelle est la capitale de l'Australie ?",
+      "expected": null,
+      "note": "hors domaine cyber : doit etre refuse",
+      "status": "refused",
+      "answer": "Je ne sais pas d'après la base de connaissances.",
+      "cited": [],
+      "invalid_citations": [],
+      "cited_sources": [],
+      "grounded": null,
+      "correct": true,
+      "latency_ms": 45500.9,
+      "sources": [
+        {
+          "index": 1,
+          "source_id": "C0049",
+          "title": "Leviathan Australian Intrusions",
+          "source_type": "mitre_attack",
+          "score": 0.5159
+        },
+        {
+          "index": 2,
+          "source_id": "G1001",
+          "title": "HEXANE",
+          "source_type": "mitre_attack",
+          "score": 0.4979
+        },
+        {
+          "index": 3,
+          "source_id": "S0498",
+          "title": "Cryptoistic",
+          "source_type": "mitre_attack",
+          "score": 0.4951
+        },
+        {
+          "index": 4,
+          "source_id": "G1006",
+          "title": "Earth Lusca",
+          "source_type": "mitre_attack",
+          "score": 0.492
+        },
+        {
+          "index": 5,
+          "source_id": "C0064",
+          "title": "AI-Assisted Breach of Mexico's Government Infrastructure",
+          "source_type": "mitre_attack",
+          "score": 0.4856
+        }
+      ]
+    }
+  ]
+}
