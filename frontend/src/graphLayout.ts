@@ -7,8 +7,8 @@ const GAP_X = 34;
 const GAP_Y = 14;
 const COLUMN: Record<string, number> = { IP: 0, User: 0, Host: 0, Alert: 1, Technique: 2, Tactic: 3, IntrusionSet: 4, Malware: 4 };
 export const TYPE_LABELS: Record<NodeType, string> = {
-  IP: "IP", User: "Utilisateur", Host: "Machine", Alert: "Alerte", Technique: "Technique",
-  Tactic: "Tactique", IntrusionSet: "Groupe d'attaquants", Malware: "Malware",
+  IP: "IP", User: "User", Host: "Host", Alert: "Alert", Technique: "Technique",
+  Tactic: "Tactic", IntrusionSet: "Intrusion set", Malware: "Malware",
 };
 
 export function layoutGraph(nodes: GraphNode[], links: GraphLink[]) {

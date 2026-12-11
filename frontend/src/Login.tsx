@@ -21,17 +21,17 @@ export default function Login({ onSubmit, message }: LoginProps) {
     <main className="login">
       <form className="card login-card" onSubmit={handleSubmit}>
         <h1><span className="logo" aria-hidden="true" />CyberSOC AI</h1>
-        <p className="muted">Connecte-toi pour consulter les incidents.</p>
+        <p className="muted">Sign in to view incidents.</p>
         <label>
-          Identifiant
+          Username
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
         </label>
         <label>
-          Mot de passe
+          Password
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </label>
         {message && <p role="alert" className="error">{message}</p>}
-        <button type="submit" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
+        <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
     </main>
   );

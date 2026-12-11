@@ -25,8 +25,8 @@ function mockApi({ loginStatus = 200, incidentsStatus = 200 } = {}) {
 }
 
 async function signIn(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText("Mot de passe"), "secret");
-  await user.click(screen.getByRole("button", { name: "Se connecter" }));
+  await user.type(screen.getByLabelText("Password"), "secret");
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 beforeEach(() => { sessionStorage.clear(); });
@@ -42,23 +42,23 @@ test("connexion, liste, filtre, détail et navigation vers un événement lié",
   expect(screen.getByText("PAM: Login session opened.")).toBeInTheDocument();
   const incidentCall = calls.find((c) => c.url.startsWith("/api/incidents?"));
   expect((incidentCall?.options.headers as Record<string, string>).Authorization).toBe("Bearer tok");
-  expect(screen.getByText("2 incident(s) affiché(s) sur 2")).toBeInTheDocument();
+  expect(screen.getByText("Showing 2 of 2 incidents")).toBeInTheDocument();
 
-  await user.selectOptions(screen.getByLabelText("Gravité"), "high");
-  expect(screen.getByText("1 incident(s) affiché(s) sur 2")).toBeInTheDocument();
-  await user.selectOptions(screen.getByLabelText("Gravité"), "");
+  await user.selectOptions(screen.getByLabelText("Severity"), "high");
+  expect(screen.getByText("Showing 1 of 2 incidents")).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("Severity"), "");
 
   await user.click(screen.getByText("sshd: authentication failed."));
-  const detail = await screen.findByLabelText("Détail de l'incident");
-  expect(await within(detail).findByText("Événements liés (1)")).toBeInTheDocument();
+  const detail = await screen.findByLabelText("Incident details");
+  expect(await within(detail).findByText("Related events (1)")).toBeInTheDocument();
   expect(within(detail).getByText("192.168.56.20 → 192.168.56.11")).toBeInTheDocument();
 
   await user.click(within(detail).getByRole("button", { name: /PAM: Login session opened/ }));
-  expect(await within(detail).findByText("Aucun événement lié.")).toBeInTheDocument();
+  expect(await within(detail).findByText("No related events.")).toBeInTheDocument();
   expect(within(detail).getAllByText("—").length).toBeGreaterThan(0); // valeurs nulles affichées proprement
 
-  await user.click(within(detail).getByRole("button", { name: "Fermer le détail" }));
-  expect(screen.queryByLabelText("Détail de l'incident")).not.toBeInTheDocument();
+  await user.click(within(detail).getByRole("button", { name: "Close details" }));
+  expect(screen.queryByLabelText("Incident details")).not.toBeInTheDocument();
 });
 
 test("mauvais identifiants : message d'erreur et pas d'accès", async () => {
@@ -66,7 +66,7 @@ test("mauvais identifiants : message d'erreur et pas d'accès", async () => {
   mockApi({ loginStatus: 401 });
   render(<App />);
   await signIn(user);
-  expect(await screen.findByRole("alert")).toHaveTextContent("Identifiants incorrects.");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect username or password.");
   expect(screen.queryByText("Incidents")).not.toBeInTheDocument();
 });
 
@@ -75,17 +75,17 @@ test("jeton expiré (401) : retour à la connexion avec un message", async () =>
   mockApi({ incidentsStatus: 401 });
   render(<App />);
   await signIn(user);
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Session expirée"));
-  expect(screen.getByRole("button", { name: "Se connecter" })).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Session expired"));
+  expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   expect(sessionStorage.getItem("token")).toBeNull();
 });
 
-test("API injoignable : message clair", async () => {
+test("API unreachable : message clair", async () => {
   const user = userEvent.setup();
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
   render(<App />);
   await signIn(user);
-  expect(await screen.findByRole("alert")).toHaveTextContent("API injoignable");
+  expect(await screen.findByRole("alert")).toHaveTextContent("API unreachable");
 });
 
 test("Échap ferme la fenêtre de détail et rend le focus à la ligne", async () => {
@@ -95,8 +95,8 @@ test("Échap ferme la fenêtre de détail et rend le focus à la ligne", async (
   await signIn(user);
   const row = (await screen.findByText("sshd: authentication failed.")).closest("tr") as HTMLElement;
   await user.click(row);
-  expect(await screen.findByLabelText("Détail de l'incident")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Incident details")).toBeInTheDocument();
   await user.keyboard("{Escape}");
-  expect(screen.queryByLabelText("Détail de l'incident")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Incident details")).not.toBeInTheDocument();
   expect(row).toHaveFocus();
 });

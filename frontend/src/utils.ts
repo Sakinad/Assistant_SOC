@@ -2,10 +2,10 @@
 import type { Filters, Incident, LevelKey } from "./types";
 
 export const LEVELS: { key: LevelKey; label: string; min: number }[] = [
-  { key: "critical", label: "Critique", min: 12 },
-  { key: "high", label: "Élevée", min: 8 },
-  { key: "medium", label: "Moyenne", min: 4 },
-  { key: "low", label: "Faible", min: 0 },
+  { key: "critical", label: "Critical", min: 12 },
+  { key: "high", label: "High", min: 8 },
+  { key: "medium", label: "Medium", min: 4 },
+  { key: "low", label: "Low", min: 0 },
 ];
 
 export function levelOf(severity: unknown) {
@@ -22,7 +22,7 @@ export function parseTime(ts: string | null | undefined): Date | null {
 
 export function formatTime(ts: string | null | undefined): string {
   const d = parseTime(ts);
-  return d ? d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" }) : (ts ?? "—");
+  return d ? d.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "medium" }) : (ts ?? "—");
 }
 
 export function uniqueSorted(items: Incident[], key: "hostname" | "mitre_technique"): string[] {

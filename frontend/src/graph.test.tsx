@@ -42,21 +42,21 @@ test("affiche les nœuds, les relations et le nombre de groupes masqués", async
   expect(screen.getByText("Technique : T1110.001 Password Guessing")).toBeInTheDocument();
   expect(screen.getByText("T1110.001 Password")).toBeInTheDocument();
   expect(screen.getAllByText("PART_OF").length).toBeGreaterThan(0);
-  expect(screen.getByText(/\+3 autre\(s\) groupe\(s\)/)).toBeInTheDocument();
+  expect(screen.getByText(/\+3 more intrusion set\(s\)/)).toBeInTheDocument();
 });
 
 test("alerte absente du graphe, route non installée, Neo4j arrêté", async () => {
   respond(200, { found: false, nodes: [], links: [], more: {} });
   const { unmount } = render(<GraphView alertId="A1" onAuthError={() => {}} />);
-  expect(await screen.findByText(/n'est pas dans le graphe/)).toBeInTheDocument();
+  expect(await screen.findByText(/is not in the graph/)).toBeInTheDocument();
   unmount();
   respond(404, {});
   const second = render(<GraphView alertId="A1" onAuthError={() => {}} />);
-  expect(await screen.findByRole("alert")).toHaveTextContent("route /graph n'est pas installée");
+  expect(await screen.findByRole("alert")).toHaveTextContent("/graph route is not installed");
   second.unmount();
   respond(503, {});
   render(<GraphView alertId="A1" onAuthError={() => {}} />);
-  expect(await screen.findByRole("alert")).toHaveTextContent("Neo4j indisponible");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Neo4j unavailable");
 });
 
 test("libellés longs : 2 lignes au plus, jamais vides", () => {
@@ -71,19 +71,19 @@ test("zoom : ajuster, taille réelle, agrandir, limites, légende des couleurs",
   const user = userEvent.setup();
   respond(200, GRAPH);
   render(<GraphView alertId="A1" onAuthError={() => {}} />);
-  const svg = await screen.findByRole("img", { name: /Graphe de 5/ });
+  const svg = await screen.findByRole("img", { name: /Graph with 5/ });
   const full = layoutGraph(GRAPH.nodes, GRAPH.links).width;
   expect(svg.style.width).toBe("100%");
-  await user.click(screen.getByRole("button", { name: "Taille réelle" }));
+  await user.click(screen.getByRole("button", { name: "Actual size" }));
   expect(svg.style.width).toBe(`${full}px`);
-  await user.click(screen.getByRole("button", { name: "Zoom avant" }));
+  await user.click(screen.getByRole("button", { name: "Zoom in" }));
   expect(svg.style.width).toBe(`${full * 1.25}px`);
   expect(screen.getByText("125 %")).toBeInTheDocument();
-  for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Zoom avant" }));
-  expect(screen.getByRole("button", { name: "Zoom avant" })).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "Ajuster à la fenêtre" }));
+  for (let i = 0; i < 6; i++) await user.click(screen.getByRole("button", { name: "Zoom in" }));
+  expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Fit to window" }));
   expect(svg.style.width).toBe("100%");
-  const legend = screen.getByRole("list", { name: "Légende des couleurs" });
-  expect(legend).toHaveTextContent("Groupe d'attaquants");
-  expect(legend).toHaveTextContent("Tactique");
+  const legend = screen.getByRole("list", { name: "Color legend" });
+  expect(legend).toHaveTextContent("Intrusion set");
+  expect(legend).toHaveTextContent("Tactic");
 });

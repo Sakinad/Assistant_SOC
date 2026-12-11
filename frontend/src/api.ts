@@ -5,7 +5,7 @@ const BASE = "/api";
 
 export class AuthError extends Error {}
 
-const NOT_FOUND = "Introuvable.";
+const NOT_FOUND = "Not found.";
 
 // Le jeton vit uniquement dans sessionStorage (effacé à la fermeture de l'onglet).
 const getToken = () => sessionStorage.getItem("token");
@@ -21,7 +21,7 @@ async function send(path: string, options: RequestInit = {}): Promise<Response> 
   try {
     return await fetch(BASE + path, options);
   } catch {
-    throw new Error("API injoignable : vérifie que uvicorn tourne sur le port 8000.");
+    throw new Error("API unreachable: check that uvicorn is running on port 8000.");
   }
 }
 
@@ -30,15 +30,15 @@ async function request<T>(path: string): Promise<T> {
   const res = await send(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (res.status === 401) {
     logout();
-    throw new AuthError("Session expirée, reconnecte-toi.");
+    throw new AuthError("Session expired, please sign in again.");
   }
   if (res.status === 404) throw new Error(NOT_FOUND);
   if (!res.ok) {
     // L'API explique ses erreurs dans « detail » (ex. 503 : Neo4j arrêté, module introuvable).
     const body = await res.json().catch(() => null);
     const detail = typeof body?.detail === "string" ? body.detail : "";
-    if (res.status === 503) throw new Error(detail || "Neo4j indisponible : démarre l'instance dans Neo4j Desktop.");
-    throw new Error(detail || `Erreur de l'API (${res.status}).`);
+    if (res.status === 503) throw new Error(detail || "Neo4j unavailable: start the instance in Neo4j Desktop.");
+    throw new Error(detail || `API error (${res.status}).`);
   }
   return res.json() as Promise<T>;
 }
@@ -49,8 +49,8 @@ export async function login(username: string, password: string): Promise<void> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ username, password }),
   });
-  if (res.status === 401) throw new Error("Identifiants incorrects.");
-  if (!res.ok) throw new Error(`Erreur de l'API (${res.status}).`);
+  if (res.status === 401) throw new Error("Incorrect username or password.");
+  if (!res.ok) throw new Error(`API error (${res.status}).`);
   sessionStorage.setItem("token", (await res.json()).access_token);
   sessionStorage.setItem("user", username);
 }
@@ -63,7 +63,7 @@ export async function incidentGraph(alertId: string): Promise<Graph> {
   try {
     return await request<Graph>(`/incidents/${encodeURIComponent(alertId)}/graph`);
   } catch (e) {
-    if (e instanceof Error && e.message === NOT_FOUND) throw new Error("Le graphe n'est pas disponible : la route /graph n'est pas installée sur l'API.");
+    if (e instanceof Error && e.message === NOT_FOUND) throw new Error("The graph is unavailable: the /graph route is not installed on the API.");
     throw e;
   }
 }

@@ -62,14 +62,14 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
   const a = data?.alert;
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Détail de l'incident">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Incident details">
         <header className="modal-head">
           <div>
             {a ? <Badge severity={a.severity} /> : null}
-            <h2>{a ? a.rule_desc : "Chargement de l'incident…"}</h2>
+            <h2>{a ? a.rule_desc : "Loading incident…"}</h2>
             {a && <p className="muted"><span>{formatTime(a.timestamp)}</span> <span className="mono">{a.alert_id}</span></p>}
           </div>
-          <button ref={closeButton} type="button" className="ghost" onClick={onClose} aria-label="Fermer le détail">✕</button>
+          <button ref={closeButton} type="button" className="ghost" onClick={onClose} aria-label="Close details">✕</button>
         </header>
         <div className="modal-body">
           <div className="side">
@@ -77,13 +77,13 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
             {a && (
               <>
                 <dl>
-                  <dt>Règle Wazuh</dt><dd>{dash(a.rule_id)}</dd>
-                  <dt>Machine</dt><dd>{dash(a.hostname)}</dd>
-                  <dt>IP source → cible</dt><dd>{dash(a.src_ip)} → {dash(a.dst_ip)}</dd>
-                  <dt>Utilisateur</dt><dd>{dash(a.user)}</dd>
-                  <dt>Technique MITRE</dt><dd>{dash(a.mitre_technique)}</dd>
+                  <dt>Wazuh rule</dt><dd>{dash(a.rule_id)}</dd>
+                  <dt>Host</dt><dd>{dash(a.hostname)}</dd>
+                  <dt>Source IP → target</dt><dd>{dash(a.src_ip)} → {dash(a.dst_ip)}</dd>
+                  <dt>User</dt><dd>{dash(a.user)}</dd>
+                  <dt>MITRE technique</dt><dd>{dash(a.mitre_technique)}</dd>
                 </dl>
-                <h3>Événements liés ({data.related_events.length})</h3>
+                <h3>Related events ({data.related_events.length})</h3>
                 <ul className="related">
                   {data.related_events.map((e) => (
                     <li key={e.alert_id}>
@@ -92,25 +92,25 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
                       </button>
                     </li>
                   ))}
-                  {data.related_events.length === 0 && <li className="muted">Aucun événement lié.</li>}
+                  {data.related_events.length === 0 && <li className="muted">No related events.</li>}
                 </ul>
               </>
             )}
           </div>
           <div className="stage">
-            <div className="tabs" role="tablist" aria-label="Vue de l'incident">
-              <button type="button" role="tab" aria-selected={tab === "graph"} className={tab === "graph" ? "on" : ""} onClick={() => setTab("graph")}>Graphe</button>
-              <button type="button" role="tab" aria-selected={tab === "ai"} className={tab === "ai" ? "on" : ""} onClick={openAi}>Analyse IA</button>
+            <div className="tabs" role="tablist" aria-label="Incident view">
+              <button type="button" role="tab" aria-selected={tab === "graph"} className={tab === "graph" ? "on" : ""} onClick={() => setTab("graph")}>Graph</button>
+              <button type="button" role="tab" aria-selected={tab === "ai"} className={tab === "ai" ? "on" : ""} onClick={openAi}>AI analysis</button>
             </div>
             <div hidden={tab !== "graph"}><GraphView alertId={alertId} onAuthError={onAuthError} /></div>
             {aiOpened && a && <div hidden={tab !== "ai"}><AiPanel key={alertId} alert={a} onStatus={onStatus} approveRequest={approveRequest} /></div>}
           </div>
         </div>
         <footer className="modal-foot">
-          <span className="muted">Les actions s'exécutent uniquement dans un bac à sable (simulation).</span>
+          <span className="muted">Actions run only in a sandbox (simulation).</span>
           <div className="actions">
-            <button type="button" className="ghost" onClick={openAi}>Expliquer avec l'IA</button>
-            <button type="button" onClick={() => { openAi(); setApproveRequest((n) => n + 1); }} disabled={runStatus !== "awaiting_approval"} title={runStatus === "awaiting_approval" ? "" : "Lance d'abord l'analyse IA"}>Approuver la réponse</button>
+            <button type="button" className="ghost" onClick={openAi}>Explain with AI</button>
+            <button type="button" onClick={() => { openAi(); setApproveRequest((n) => n + 1); }} disabled={runStatus !== "awaiting_approval"} title={runStatus === "awaiting_approval" ? "" : "Run the AI analysis first"}>Approve response</button>
           </div>
         </footer>
       </div>

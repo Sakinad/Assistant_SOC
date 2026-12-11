@@ -23,25 +23,25 @@ export default function Incidents({ rows, total, filters, setFilters, options, s
   return (
     <section>
       <div className="filters" role="search">
-        <input aria-label="Recherche" placeholder="Rechercher (règle, machine, IP, utilisateur…)" value={filters.query} onChange={set("query")} />
-        <select aria-label="Gravité" value={filters.level} onChange={set("level")}>
-          <option value="">Toutes les gravités</option>
+        <input aria-label="Search" placeholder="Search (rule, host, IP, user…)" value={filters.query} onChange={set("query")} />
+        <select aria-label="Severity" value={filters.level} onChange={set("level")}>
+          <option value="">All severities</option>
           {LEVELS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
         </select>
-        <select aria-label="Technique MITRE" value={filters.technique} onChange={set("technique")}>
-          <option value="">Toutes les techniques</option>
+        <select aria-label="MITRE technique" value={filters.technique} onChange={set("technique")}>
+          <option value="">All techniques</option>
           {options.techniques.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <select aria-label="Machine" value={filters.host} onChange={set("host")}>
-          <option value="">Toutes les machines</option>
+        <select aria-label="Host" value={filters.host} onChange={set("host")}>
+          <option value="">All hosts</option>
           {options.hosts.map((h) => <option key={h} value={h}>{h}</option>)}
         </select>
       </div>
-      <p className="muted">{rows.length} incident(s) affiché(s) sur {total}</p>
+      <p className="muted">Showing {rows.length} of {total} incidents</p>
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Date</th><th>Gravité</th><th>Règle</th><th>Machine</th><th>IP source</th><th>Utilisateur</th><th>Technique</th></tr>
+            <tr><th>Date</th><th>Severity</th><th>Rule</th><th>Host</th><th>Source IP</th><th>User</th><th>Technique</th></tr>
           </thead>
           <tbody>
             {rows.map((i) => (

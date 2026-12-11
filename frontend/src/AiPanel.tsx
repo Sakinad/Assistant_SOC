@@ -4,13 +4,13 @@ import { decide, getOrStartRun } from "./soc";
 import type { AlertRun, Decision, Incident, RunStatus } from "./types";
 
 export const STATUS: Record<RunStatus, string> = {
-  awaiting_approval: "En attente d'approbation", completed: "Décision enregistrée", failed: "Échec",
+  awaiting_approval: "Awaiting approval", completed: "Decision recorded", failed: "Failed",
 };
 
 interface AiPanelProps {
   alert: Incident;
   onStatus: (status: RunStatus | null) => void;
-  approveRequest?: number; // incrémenté par le bouton « Approuver la réponse » du bas
+  approveRequest?: number; // incrémenté par le bouton « Approve response » du bas
 }
 
 // Onglet « Analyse IA » : explication, risque, action proposée et décision humaine (bac à sable).
@@ -30,7 +30,7 @@ export default function AiPanel({ alert, onStatus, approveRequest = 0 }: AiPanel
     return () => { cancelled = true; };
   }, [alert, onStatus]);
 
-  // Le bouton du bas ouvre directement la confirmation (jamais d'envoi sans « Confirmer »).
+  // Le bouton du bas ouvre directement la confirmation (jamais d'envoi sans « Confirm »).
   useEffect(() => {
     if (approveRequest > 0 && run?.status === "awaiting_approval" && run.proposed_action) setPending("approved");
   }, [approveRequest, run]);
@@ -55,77 +55,77 @@ export default function AiPanel({ alert, onStatus, approveRequest = 0 }: AiPanel
   }
 
   if (error && !run) return <p role="alert" className="error">{error}</p>;
-  if (!run) return <p className="muted">Analyse en cours…</p>;
+  if (!run) return <p className="muted">Analysis in progress…</p>;
   const { triage, risk, proposed_action: action } = run;
-  const label = pending === "approved" ? "Approuver" : "Rejeter";
+  const label = pending === "approved" ? "Approve" : "Reject";
   return (
     <div className="ai">
       <p className={`mode ${run.mode}`}>
-        {run.mode === "stub" ? "Modèle factice (démo) : classeur par mots-clés, aucun modèle chargé" : "Modèle de langage réel"}
+        {run.mode === "stub" ? "Demo stub: keyword classifier, no model loaded" : "Real language model"}
       </p>
-      <h3>Explication</h3>
-      <p>{run.explanation ?? "Aucune explication disponible."}</p>
+      <h3>Explanation</h3>
+      <p>{run.explanation ?? "No explanation available."}</p>
       {triage && (
         <dl>
-          <dt>Catégorie</dt><dd>{triage.category}</dd>
-          <dt>Gravité estimée</dt><dd>{triage.severity}</dd>
-          <dt>Technique MITRE</dt><dd>{triage.mitre ?? "—"}</dd>
+          <dt>Category</dt><dd>{triage.category}</dd>
+          <dt>Estimated severity</dt><dd>{triage.severity}</dd>
+          <dt>MITRE technique</dt><dd>{triage.mitre ?? "—"}</dd>
         </dl>
       )}
       {risk && (
         <>
-          <h3>Risque : {risk.level} ({risk.score}/100)</h3>
-          <div className="riskbar" role="img" aria-label={`Risque ${risk.score} sur 100`}><span style={{ width: `${risk.score}%` }} /></div>
+          <h3>Risk: {risk.level} ({risk.score}/100)</h3>
+          <div className="riskbar" role="img" aria-label={`Risk ${risk.score} out of 100`}><span style={{ width: `${risk.score}%` }} /></div>
           <p className="muted">{risk.justification}</p>
         </>
       )}
-      <h3>Sources citées ({run.knowledge.length})</h3>
+      <h3>Cited sources ({run.knowledge.length})</h3>
       <ol className="sources">
         {run.knowledge.map((k) => (
           <li key={k.index}><strong>[{k.index}] {k.ref}</strong> {k.title} <span className="muted">({k.source_type})</span>
             <p className="muted">{k.snippet}</p></li>
         ))}
-        {run.knowledge.length === 0 && <li className="muted">Aucune source : l'IA n'a rien à affirmer.</li>}
+        {run.knowledge.length === 0 && <li className="muted">No sources: the AI has nothing to assert.</li>}
       </ol>
       {run.findings.length > 0 && (
-        <><h3>Constats de l'investigation</h3><ul>{run.findings.map((f, i) => <li key={i}>{f}</li>)}</ul></>
+        <><h3>Investigation findings</h3><ul>{run.findings.map((f, i) => <li key={i}>{f}</li>)}</ul></>
       )}
-      <h3>Action recommandée</h3>
+      <h3>Recommended action</h3>
       {action ? (
         <div className="actioncard">
-          <p><strong>{action.action_type}</strong> sur <span className="mono">{action.target}</span></p>
-          <p className="muted">{action.reason} · risque {action.risk_level}</p>
-          <p className="muted">{action.dry_run ? "Simulation (dry-run) : " : ""}exécutée uniquement dans le bac à sable, aucun système réel n'est modifié.</p>
+          <p><strong>{action.action_type}</strong> on <span className="mono">{action.target}</span></p>
+          <p className="muted">{action.reason} · risk {action.risk_level}</p>
+          <p className="muted">{action.dry_run ? "Simulation (dry-run): " : ""}Runs only in the sandbox; no real system is modified.</p>
         </div>
-      ) : <p className="muted">Aucune action recommandée pour cette alerte.</p>}
-      <h3>Décision humaine <span className="muted">({run.status === "completed" && !run.approval ? "clôturée sans action" : STATUS[run.status]})</span></h3>
+      ) : <p className="muted">No action recommended for this alert.</p>}
+      <h3>Human decision <span className="muted">({run.status === "completed" && !run.approval ? "closed without action" : STATUS[run.status]})</span></h3>
       {error && <p role="alert" className="error">{error}</p>}
       {run.status === "awaiting_approval" && action && (
         <div className="decision" ref={decisionRef}>
-          <label>Commentaire (facultatif)
+          <label>Comment (optional)
             <input value={comment} maxLength={300} onChange={(e) => setComment(e.target.value)} disabled={busy} />
           </label>
           {!pending ? (
             <div className="actions">
-              <button type="button" onClick={() => setPending("approved")}>Approuver (bac à sable)</button>
-              <button type="button" className="ghost" onClick={() => setPending("rejected")}>Rejeter</button>
+              <button type="button" onClick={() => setPending("approved")}>Approve (sandbox)</button>
+              <button type="button" className="ghost" onClick={() => setPending("rejected")}>Reject</button>
             </div>
           ) : (
             <div className="actions" role="group" aria-label="Confirmation">
-              <span>{label} l'action « {action.action_type} » sur {action.target} ?</span>
-              <button type="button" onClick={confirm} disabled={busy}>{busy ? "Envoi…" : "Confirmer"}</button>
-              <button type="button" className="ghost" onClick={() => setPending(null)} disabled={busy}>Annuler</button>
+              <span>{label} the action {action.action_type} on {action.target}?</span>
+              <button type="button" onClick={confirm} disabled={busy}>{busy ? "Sending…" : "Confirm"}</button>
+              <button type="button" className="ghost" onClick={() => setPending(null)} disabled={busy}>Cancel</button>
             </div>
           )}
         </div>
       )}
       {run.approval && (
         <p>
-          Décision : <strong>{run.approval === "approved" ? "approuvée" : "rejetée"}</strong>.{" "}
-          {run.execution_result?.executed ? "Action exécutée dans le bac à sable." : "Aucune action exécutée."}
+          Decision: <strong>{run.approval === "approved" ? "approved" : "rejected"}</strong>.{" "}
+          {run.execution_result?.executed ? "Action executed in the sandbox." : "No action executed."}
         </p>
       )}
-      <details><summary>Journal d'audit ({run.audit.length})</summary><pre>{JSON.stringify(run.audit, null, 2)}</pre></details>
+      <details><summary>Audit log ({run.audit.length})</summary><pre>{JSON.stringify(run.audit, null, 2)}</pre></details>
     </div>
   );
 }

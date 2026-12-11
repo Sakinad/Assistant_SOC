@@ -1,12 +1,12 @@
 // Client de l'API du workflow de Maroua, via le proxy /soc de Vite (voir vite.config.ts).
 import type { AlertRun, Decision, Incident } from "./types";
 
-const UNREACHABLE = "API du workflow injoignable : lance « python scripts/serve_api.py --port 8001 ».";
+const UNREACHABLE = "Workflow API unreachable: run 'python scripts/serve_api.py --port 8001'.";
 const MESSAGES: Record<number, string> = {
-  401: "Jeton de l'API du workflow refusé : vérifie CYBERSOC_API_TOKEN dans frontend/.env.local.",
-  404: "Analyse introuvable.",
-  409: "Cette alerte a déjà fait l'objet d'une décision.",
-  422: "Requête refusée par l'API du workflow (champ invalide).",
+  401: "Workflow API token rejected: check CYBERSOC_API_TOKEN in frontend/.env.local.",
+  404: "Analysis not found.",
+  409: "A decision has already been made for this alert.",
+  422: "Request rejected by the workflow API (invalid field).",
 };
 
 async function call(path: string, init?: RequestInit): Promise<Response> {
@@ -21,7 +21,7 @@ async function parse<T>(res: Response): Promise<T> {
   if (res.ok) return (await res.json()) as T;
   const body = await res.json().catch(() => null);
   const detail = typeof body?.detail === "string" ? body.detail : "";
-  throw new Error(MESSAGES[res.status] ?? (detail || `Erreur de l'API du workflow (${res.status}).`));
+  throw new Error(MESSAGES[res.status] ?? (detail || `Workflow API error (${res.status}).`));
 }
 
 const toRun = (res: Response) => parse<AlertRun>(res);
@@ -29,8 +29,8 @@ const toRun = (res: Response) => parse<AlertRun>(res);
 const post = (path: string, payload: unknown) =>
   call(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
 
-// Chargements en cours, par alerte : deux appels simultanés (React StrictMode, effet relancé)
-// partagent la même requête au lieu de démarrer deux workflows.
+// All known workflow analyses, most recent first.// In-flight loads, per alert: two simultaneous calls (React StrictMode, re-run effect)
+// share the same request instead of starting two workflows.
 const inflight = new Map<string, Promise<AlertRun>>();
 
 async function loadOrStart(alert: Incident): Promise<AlertRun> {
@@ -45,13 +45,13 @@ async function loadOrStart(alert: Incident): Promise<AlertRun> {
   const started = await post("/alerts", payload);
   if (started.ok) return toRun(started);
 
-  // Le démarrage a échoué (ex. 500 « workflow already exists ») : un autre appel a peut-être gagné.
+  // Start failed (e.g. 500 "workflow already exists"): another call may have won, so re-read.
   const retry = await call(path);
   if (retry.ok) return toRun(retry);
-  return toRun(started); // vraie erreur : on affiche le message d'origine
+  return toRun(started); // real error: show the original message
 }
 
-// Reprend l'analyse existante de l'alerte, sinon la démarre (évite de relancer le workflow).
+// Resumes the alert's existing analysis, otherwise starts it.
 export function getOrStartRun(alert: Incident): Promise<AlertRun> {
   const key = alert.alert_id;
   const running = inflight.get(key);

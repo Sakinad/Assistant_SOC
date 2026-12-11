@@ -24,23 +24,23 @@ test("liste les analyses, filtre par statut et déplie la chaîne d'étapes", as
   const user = userEvent.setup();
   mock();
   render(<AuditView />);
-  expect(await screen.findByText("3 analyse(s) sur 3.", { exact: false })).toBeInTheDocument();
-  expect(screen.getByText("approuvée, exécutée (bac à sable)")).toBeInTheDocument();
-  expect(screen.getByText("clôturée sans action")).toBeInTheDocument();
+  expect(await screen.findByText("3 of 3 analyses.", { exact: false })).toBeInTheDocument();
+  expect(screen.getByText("approved, executed (sandbox)")).toBeInTheDocument();
+  expect(screen.getByText("closed without action")).toBeInTheDocument();
   expect(screen.getByText("block_ip 1.2.3.4")).toBeInTheDocument();
 
-  await user.selectOptions(screen.getByLabelText("Statut"), "awaiting_approval");
-  expect(screen.getByText("1 analyse(s) sur 3.", { exact: false })).toBeInTheDocument();
-  await user.selectOptions(screen.getByLabelText("Statut"), "");
+  await user.selectOptions(screen.getByLabelText("Status"), "awaiting_approval");
+  expect(screen.getByText("1 of 3 analyses.", { exact: false })).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("Status"), "");
 
   await user.click(screen.getByText("a1"));
-  const timeline = await screen.findByRole("list", { name: "Étapes de a1" });
+  const timeline = await screen.findByRole("list", { name: "Steps for a1" });
   expect(within(timeline).getByText("triage")).toBeInTheDocument();
   expect(within(timeline).getByText("stub-triage")).toBeInTheDocument();
-  expect(within(timeline).getByText(/outil get_asset_criticality/)).toBeInTheDocument();
-  expect(within(timeline).getByText("sans modèle")).toBeInTheDocument();
+  expect(within(timeline).getByText(/tool get_asset_criticality/)).toBeInTheDocument();
+  expect(within(timeline).getByText("no model")).toBeInTheDocument();
   await user.click(screen.getByText("a1"));
-  expect(screen.queryByRole("list", { name: "Étapes de a1" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Steps for a1" })).not.toBeInTheDocument();
 });
 
 test("erreur lisible si l'API du workflow est éteinte", async () => {
@@ -54,10 +54,10 @@ test("navigation : l'onglet Audit remplace la liste des incidents", async () => 
   sessionStorage.setItem("token", "t");
   vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith("/soc") ? RUNS : []) })));
   render(<App />);
-  expect(await screen.findByLabelText("Recherche")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Search")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Audit" }));
-  expect(await screen.findByLabelText("Journal d'audit")).toBeInTheDocument();
-  expect(screen.queryByLabelText("Recherche")).not.toBeInTheDocument();
+  expect(await screen.findByLabelText("Audit log")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Search")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Incidents" }));
-  expect(await screen.findByLabelText("Recherche")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Search")).toBeInTheDocument();
 });

@@ -53,35 +53,35 @@ export default function GraphView({ alertId, onAuthError }: GraphViewProps) {
   const endDrag = () => { drag.current = null; };
 
   return (
-    <section className="card graph" aria-label="Graphe de connaissances">
+    <section className="card graph" aria-label="Knowledge graph">
       <div className="graph-head">
         <div>
-          <h2>Graphe de connaissances</h2>
-          <p className="muted">Ce que Neo4j sait autour de cet incident. Fais glisser pour déplacer.</p>
+          <h2>Knowledge graph</h2>
+          <p className="muted">What Neo4j knows about this incident. Drag to pan.</p>
         </div>
         {graph && layout && graph.found && (
-          <div className="graph-tools" role="toolbar" aria-label="Zoom du graphe">
-            <button type="button" className="ghost" onClick={() => step(-ZOOM_STEP)} disabled={current <= ZOOM_MIN} aria-label="Zoom arrière">−</button>
-            <span className="zoom-level" aria-live="polite">{zoom === null ? "Ajusté" : `${Math.round(zoom * 100)} %`}</span>
-            <button type="button" className="ghost" onClick={() => step(ZOOM_STEP)} disabled={current >= ZOOM_MAX} aria-label="Zoom avant">+</button>
-            <button type="button" className="ghost" onClick={() => setZoom(1)} aria-label="Taille réelle">100 %</button>
-            <button type="button" className="ghost" onClick={() => setZoom(null)} aria-label="Ajuster à la fenêtre">Ajuster</button>
+          <div className="graph-tools" role="toolbar" aria-label="Graph zoom">
+            <button type="button" className="ghost" onClick={() => step(-ZOOM_STEP)} disabled={current <= ZOOM_MIN} aria-label="Zoom out">−</button>
+            <span className="zoom-level" aria-live="polite">{zoom === null ? "Fitted" : `${Math.round(zoom * 100)} %`}</span>
+            <button type="button" className="ghost" onClick={() => step(ZOOM_STEP)} disabled={current >= ZOOM_MAX} aria-label="Zoom in">+</button>
+            <button type="button" className="ghost" onClick={() => setZoom(1)} aria-label="Actual size">100 %</button>
+            <button type="button" className="ghost" onClick={() => setZoom(null)} aria-label="Fit to window">Fit</button>
           </div>
         )}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
-      {!graph && !error && <p className="muted">Chargement du graphe…</p>}
+      {!graph && !error && <p className="muted">Loading graph…</p>}
       {graph && !graph.found && (
-        <p className="muted">Cette alerte n'est pas dans le graphe. Lance <code>python kg/import_alerts.py</code>.</p>
+        <p className="muted">This alert is not in the graph. Run <code>python kg/import_alerts.py</code>.</p>
       )}
       {graph && layout && graph.found && (
         <>
-          <ul className="legend graph-legend" aria-label="Légende des couleurs">
+          <ul className="legend graph-legend" aria-label="Color legend">
             {types.map((t) => <li key={t} className={`n-${t}`}><i className="sw" />{TYPE_LABELS[t]}</li>)}
           </ul>
           <div className="graph-scroll" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
             <svg viewBox={`-6 -6 ${layout.width + 12} ${layout.height + 12}`} style={{ width: zoom === null ? "100%" : layout.width * zoom }}
-                 role="img" aria-label={`Graphe de ${graph.nodes.length} éléments et ${graph.links.length} liens`}>
+                 role="img" aria-label={`Graph with ${graph.nodes.length} nodes and ${graph.links.length} links`}>
               {layout.edges.map((e, i) => (
                 <g key={i} className="gedge">
                   <path d={e.d}><title>{e.label}</title></path>
@@ -105,7 +105,7 @@ export default function GraphView({ alertId, onAuthError }: GraphViewProps) {
       )}
       {more.length > 0 && (
         <p className="muted">
-          {more.map(([k, n]) => `+${n} ${k === "IntrusionSet" ? "autre(s) groupe(s)" : "autre(s) malware(s)"}`).join(", ")} non affiché(s).
+          {more.map(([k, n]) => `+${n} ${k === "IntrusionSet" ? "more intrusion set(s)" : "more malware"}`).join(", ")} not shown.
         </p>
       )}
     </section>

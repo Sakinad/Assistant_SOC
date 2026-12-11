@@ -72,17 +72,17 @@ export default function App() {
           <button type="button" className={view === "audit" ? "on" : ""} aria-current={view === "audit" ? "page" : undefined} onClick={() => setView("audit")}>Audit</button>
         </nav>
         <div className="actions">
-          <button type="button" className="ghost" onClick={load} disabled={loading}>{loading ? "Chargement…" : "Actualiser"}</button>
-          <button type="button" className="ghost" onClick={() => handleAuthError("")}>Se déconnecter</button>
+          <button type="button" className="ghost" onClick={load} disabled={loading}>{loading ? "Loading…" : "Refresh"}</button>
+          <button type="button" className="ghost" onClick={() => handleAuthError("")}>Sign out</button>
         </div>
       </header>
       {message && <p role="alert" className="error banner">{message}</p>}
       {view === "audit" ? <AuditView /> : (
         <>
-      <section className="posture" aria-label="Répartition par gravité">
+      <section className="posture" aria-label="Severity distribution">
         <div className="posture-head">
-          <p><strong>{stats.total}</strong> incidents, dont <strong>{stats.urgent}</strong> de gravité élevée ou critique</p>
-          <p className="muted">{stats.hosts} machine(s) touchée(s), {stats.techniques} technique(s) MITRE</p>
+          <p><strong>{stats.total}</strong> incidents, <strong>{stats.urgent}</strong> high or critical</p>
+          <p className="muted">{stats.hosts} affected host(s), {stats.techniques} MITRE technique(s)</p>
         </div>
         <div className="dist" role="img" aria-label={dist.map((d) => `${d.label} : ${d.count}`).join(", ")}>
           {dist.filter((d) => d.count > 0).map((d) => <span key={d.key} className={`seg ${d.key}`} style={{ flexGrow: d.count }} title={`${d.label} : ${d.count}`} />)}
