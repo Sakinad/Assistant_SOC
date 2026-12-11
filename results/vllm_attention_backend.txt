@@ -1,0 +1,18 @@
+(APIServer pid=7496) INFO 12-10 23:55:51 [kernel.py:601] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(EngineCore pid=7677) INFO 12-10 23:56:11 [core.py:156] Initializing a V1 LLM engine (v0.35.0) with config: model='/content/merged_lora16', speculative_config=None, tokenizer='/content/merged_lora16', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_par
+(EngineCore pid=7677) INFO 12-10 23:56:16 [base.py:789] Fused: q_proj + k_proj + v_proj (self_attn: Qwen2Attention) -> qkv_proj (QKVParallelLinear)
+(EngineCore pid=7677) INFO 12-10 23:56:16 [base.py:789] Found: self_attn (Qwen2Attention) -> attention interface
+(EngineCore pid=7677) INFO 12-10 23:56:16 [base.py:789] Fused: post_attention_layernorm (Qwen2RMSNorm) -> RMSNorm (CustomOp)
+(EngineCore pid=7677) WARNING 12-10 23:56:16 [fa_utils.py:190] FlashAttention 2 is not supported (FA2 is only supported on devices with compute capability >= 8); it will not be used.
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415]   attention |    36 | TRITON_ATTN             | model.layers.[0-35].self_attn.attn
+(EngineCore pid=7677) WARNING 12-10 23:56:41 [topk_topp_sampler.py:126] FlashInfer top-p/top-k sampling unavailable: unsupported compute capability 7.5; falling back. Set VLLM_USE_FLASHINFER_SAMPLER=0 to silence.
+(EngineCore pid=7677) INFO 12-10 23:58:00 [kernel.py:601] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415] Backends selected for TransformersForCausalLM (/content/merged_lora16):
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415]   layer     | count | backend                 | modules
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415]   attention |    36 | TRITON_ATTN             | model.layers.[0-35].self_attn.attn
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415]   linear    |   146 | unquantized [w=float16] | model.embed_tokens, model.layers.[0-35].self_attn.{o_proj,qkv_proj}, model.layers.[0-35].mlp.{down_proj,gate_up_proj}, lm_head
+(EngineCore pid=7677) INFO 12-10 23:56:41 [model_runner.py:461] Model loading took 5.78 GiB memory and 28.028279 seconds
+(EngineCore pid=7677) WARNING 12-10 23:56:41 [topk_topp_sampler.py:126] FlashInfer top-p/top-k sampling unavailable: unsupported compute capability 7.5; falling back. Set VLLM_USE_FLASHINFER_SAMPLER=0 to silence.
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:428] Using LBNHC KV cache layout.
+(EngineCore pid=7677) INFO 12-10 23:56:41 [monitor.py:40] [backbone] Starting torch.compile
+(EngineCore pid=7677) INFO 12-10 23:57:02 [backends.py:1065] [backbone] Using cache directory: /root/.cache/vllm/torch_compile_cache/5651b0beb0/rank_0_0/backbone for vLLM's torch.compile
