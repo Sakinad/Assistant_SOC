@@ -17,7 +17,7 @@ function Step({ step }: { step: AuditStep }) {
         {step.latency_ms != null && <span className="muted"> {Math.round(step.latency_ms)} ms</span>}
       </p>
       {(step.tool_calls ?? []).map((c, i) => (
-        <p key={i} className="muted mono">outil {c.tool}({json(c.args)}) donne {json(c.result)}</p>
+        <p key={i} className="muted mono">outil {c.tool}({json(c.args)}){c.result != null ? ` donne ${json(c.result)}` : ""}</p>
       ))}
       <details><summary>Entrée et sortie (JSON)</summary><pre>{JSON.stringify({ input: step.input, output: step.output }, null, 2)}</pre></details>
     </li>
