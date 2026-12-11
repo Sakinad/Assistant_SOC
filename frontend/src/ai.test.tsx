@@ -87,3 +87,16 @@ test("analyse clôturée sans action : pas de « décision enregistrée » tromp
   render(<AiPanel alert={ALERT} onStatus={() => {}} />);
   expect(await screen.findByText("(clôturée sans action)")).toBeInTheDocument();
 });
+
+test("le bouton du bas ouvre la confirmation, sans rien envoyer avant « Confirmer »", async () => {
+  const user = userEvent.setup();
+  const calls = mock((url) => (url.endsWith("/decision") ? { status: 200, body: DONE } : { status: 200, body: RUN }));
+  const view = render(<AiPanel alert={ALERT} onStatus={() => {}} approveRequest={0} />);
+  await screen.findByText(/Modèle factice/);
+  expect(screen.queryByRole("button", { name: "Confirmer" })).not.toBeInTheDocument();
+  view.rerender(<AiPanel alert={ALERT} onStatus={() => {}} approveRequest={1} />);
+  expect(await screen.findByText(/Approuver l'action « block_ip » sur 192.168.56.20/)).toBeInTheDocument();
+  expect(calls.some((c) => c.url.endsWith("/decision"))).toBe(false);
+  await user.click(screen.getByRole("button", { name: "Confirmer" }));
+  expect(await screen.findByText(/Action exécutée dans le bac à sable/)).toBeInTheDocument();
+});

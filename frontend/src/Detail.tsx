@@ -23,6 +23,7 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
   const [aiOpened, setAiOpened] = useState(false);
   const [runStatus, setRunStatus] = useState<RunStatus | null>(null);
   const onStatus = useCallback((s: RunStatus | null) => setRunStatus(s), []);
+  const [approveRequest, setApproveRequest] = useState(0);
   const openAi = () => { setAiOpened(true); setTab("ai"); };
   const closeButton = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
@@ -102,14 +103,14 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
               <button type="button" role="tab" aria-selected={tab === "ai"} className={tab === "ai" ? "on" : ""} onClick={openAi}>Analyse IA</button>
             </div>
             <div hidden={tab !== "graph"}><GraphView alertId={alertId} onAuthError={onAuthError} /></div>
-            {aiOpened && a && <div hidden={tab !== "ai"}><AiPanel key={alertId} alert={a} onStatus={onStatus} /></div>}
+            {aiOpened && a && <div hidden={tab !== "ai"}><AiPanel key={alertId} alert={a} onStatus={onStatus} approveRequest={approveRequest} /></div>}
           </div>
         </div>
         <footer className="modal-foot">
           <span className="muted">Les actions s'exécutent uniquement dans un bac à sable (simulation).</span>
           <div className="actions">
             <button type="button" className="ghost" onClick={openAi}>Expliquer avec l'IA</button>
-            <button type="button" onClick={openAi} disabled={runStatus !== "awaiting_approval"} title={runStatus === "awaiting_approval" ? "" : "Lance d'abord l'analyse IA"}>Approuver la réponse</button>
+            <button type="button" onClick={() => { openAi(); setApproveRequest((n) => n + 1); }} disabled={runStatus !== "awaiting_approval"} title={runStatus === "awaiting_approval" ? "" : "Lance d'abord l'analyse IA"}>Approuver la réponse</button>
           </div>
         </footer>
       </div>

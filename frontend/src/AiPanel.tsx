@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { currentUser, errorMessage } from "./api";
 import { decide, getOrStartRun } from "./soc";
 import type { AlertRun, Decision, Incident, RunStatus } from "./types";
@@ -7,15 +7,20 @@ export const STATUS: Record<RunStatus, string> = {
   awaiting_approval: "En attente d'approbation", completed: "Décision enregistrée", failed: "Échec",
 };
 
-interface AiPanelProps { alert: Incident; onStatus: (status: RunStatus | null) => void }
+interface AiPanelProps {
+  alert: Incident;
+  onStatus: (status: RunStatus | null) => void;
+  approveRequest?: number; // incrémenté par le bouton « Approuver la réponse » du bas
+}
 
 // Onglet « Analyse IA » : explication, risque, action proposée et décision humaine (bac à sable).
-export default function AiPanel({ alert, onStatus }: AiPanelProps) {
+export default function AiPanel({ alert, onStatus, approveRequest = 0 }: AiPanelProps) {
   const [run, setRun] = useState<AlertRun | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Decision | null>(null); // décision en attente de confirmation
   const [comment, setComment] = useState("");
+  const decisionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -24,6 +29,14 @@ export default function AiPanel({ alert, onStatus }: AiPanelProps) {
       .catch((e: unknown) => !cancelled && setError(errorMessage(e)));
     return () => { cancelled = true; };
   }, [alert, onStatus]);
+
+  // Le bouton du bas ouvre directement la confirmation (jamais d'envoi sans « Confirmer »).
+  useEffect(() => {
+    if (approveRequest > 0 && run?.status === "awaiting_approval" && run.proposed_action) setPending("approved");
+  }, [approveRequest, run]);
+  useEffect(() => {
+    if (pending) decisionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, [pending]);
 
   async function confirm() {
     if (!run || !pending) return;
@@ -88,7 +101,7 @@ export default function AiPanel({ alert, onStatus }: AiPanelProps) {
       <h3>Décision humaine <span className="muted">({run.status === "completed" && !run.approval ? "clôturée sans action" : STATUS[run.status]})</span></h3>
       {error && <p role="alert" className="error">{error}</p>}
       {run.status === "awaiting_approval" && action && (
-        <div className="decision">
+        <div className="decision" ref={decisionRef}>
           <label>Commentaire (facultatif)
             <input value={comment} maxLength={300} onChange={(e) => setComment(e.target.value)} disabled={busy} />
           </label>
