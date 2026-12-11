@@ -35,6 +35,20 @@ Autres commandes : `npm run typecheck` (vérification TypeScript), `npm test` (t
 Les formes des données de l'API (incident, événements liés, graphe) sont décrites dans
 `src/types.ts` : c'est le contrat avec le backend FastAPI. Le mode `strict` de TypeScript est activé.
 
+## Analyse IA et décision (API du workflow de Maroua)
+
+Dans la fenêtre d'un incident, l'onglet « Analyse IA » appelle `/soc/...`, relayé par Vite vers
+`http://127.0.0.1:8001` (contrat : `docs/api_service.md`). Lancer l'API : `python scripts/serve_api.py --port 8001`.
+
+- « Expliquer avec l'IA » reprend l'analyse de l'alerte ou la démarre, et affiche explication, sources citées,
+  risque, action recommandée et le **mode** (modèle factice ou réel) sans le cacher.
+- « Approuver (bac à sable) » / « Rejeter » demandent une confirmation. L'action est exécutée **uniquement dans
+  un bac à sable simulé** : aucun système réel n'est modifié.
+- Le jeton du workflow est lu dans `frontend/.env.local` (`CYBERSOC_API_TOKEN`, voir `.env.example`) et ajouté par
+  le proxy : il n'est jamais envoyé au navigateur.
+- Limite connue : le nom de l'approbateur est celui de la connexion, déclaré par le navigateur. Pour qu'il ne soit
+  pas falsifiable, l'API devra le déduire du JWT.
+
 ## Sécurité
 
 Les textes des alertes viennent de journaux, donc ils ne sont pas fiables : ils sont toujours

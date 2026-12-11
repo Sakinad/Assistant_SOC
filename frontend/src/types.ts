@@ -38,3 +38,32 @@ export interface Graph {
 
 export type LevelKey = "critical" | "high" | "medium" | "low";
 export interface Filters { query: string; level: string; technique: string; host: string }
+
+// --- API du workflow (docs/api_service.md, contrat 0.2.0) ---
+export type RunStatus = "awaiting_approval" | "completed" | "failed";
+export type RunMode = "stub" | "model";
+export type Decision = "approved" | "rejected";
+
+export interface Triage { category: string; severity: string; mitre: string | null; explanation?: string | null }
+export interface Risk { score: number; level: string; justification: string }
+export interface ResponseAction {
+  action_type: string; target: string; reason: string; risk_level: string;
+  requires_approval: boolean; dry_run: boolean;
+}
+export interface KnowledgeItem {
+  index: number; ref: string; title: string; source_type: string; score: number | null;
+  chunk_id: string | null; snippet: string;
+}
+// Une étape du journal d'audit du workflow (champs observés sur l'API réelle, autres champs conservés).
+export interface AuditStep {
+  agent_name: string; model?: string | null; latency_ms?: number | null; timestamp?: string | null;
+  tool_calls?: { tool: string; args?: unknown; result?: unknown }[];
+  input?: unknown; output?: unknown; [key: string]: unknown;
+}
+export interface AlertRun {
+  thread_id: string; status: RunStatus; mode: RunMode; alert_id: string;
+  triage: Triage | null; explanation: string | null; knowledge: KnowledgeItem[];
+  risk: Risk | null; proposed_action: ResponseAction | null; findings: string[];
+  execution_result: { executed: boolean; [key: string]: unknown } | null;
+  approval: Decision | null; audit: AuditStep[];
+}

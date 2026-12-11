@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthError, errorMessage, hasToken, listIncidents, login, logout } from "./api";
 import type { Filters, Incident } from "./types";
+import AuditView from "./AuditView";
 import Detail from "./Detail";
 import Incidents from "./Incidents";
 import Login from "./Login";
@@ -14,6 +15,7 @@ export default function App() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [view, setView] = useState<"incidents" | "audit">("incidents");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const handleAuthError = useCallback((text: string) => {
@@ -65,12 +67,18 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <h1><span className="logo" aria-hidden="true" />CyberSOC AI <span className="muted">Incidents</span></h1>
+        <nav className="tabs nav" aria-label="Sections">
+          <button type="button" className={view === "incidents" ? "on" : ""} aria-current={view === "incidents" ? "page" : undefined} onClick={() => setView("incidents")}>Incidents</button>
+          <button type="button" className={view === "audit" ? "on" : ""} aria-current={view === "audit" ? "page" : undefined} onClick={() => setView("audit")}>Audit</button>
+        </nav>
         <div className="actions">
           <button type="button" className="ghost" onClick={load} disabled={loading}>{loading ? "Chargement…" : "Actualiser"}</button>
           <button type="button" className="ghost" onClick={() => handleAuthError("")}>Se déconnecter</button>
         </div>
       </header>
       {message && <p role="alert" className="error banner">{message}</p>}
+      {view === "audit" ? <AuditView /> : (
+        <>
       <section className="posture" aria-label="Répartition par gravité">
         <div className="posture-head">
           <p><strong>{stats.total}</strong> incidents, dont <strong>{stats.urgent}</strong> de gravité élevée ou critique</p>
@@ -89,6 +97,8 @@ export default function App() {
       />
       {selectedId && (
         <Detail alertId={selectedId} onSelect={setSelectedId} onClose={() => setSelectedId(null)} onAuthError={handleAuthError} />
+      )}
+        </>
       )}
     </div>
   );

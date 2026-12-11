@@ -76,3 +76,14 @@ tbody tr:hover, tbody tr.selected { background: color-mix(in srgb, var(--accent)
 .sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .4rem; background: color-mix(in srgb, var(--c) 35%, var(--panel)); border: 2px solid var(--c); }
 .n-Malware .sw { border-style: dashed; }
 .graph-scroll { cursor: grab; touch-action: none; user-select: none; max-height: 100%; } .graph-scroll:active { cursor: grabbing; }
+
+.tabs { display: flex; gap: .4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); } .tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: .5rem .9rem; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+.ai h3 { margin-top: 1.1rem; } .ai ol, .ai ul { padding-left: 1.2rem; margin: .3rem 0; } .sources li { margin-bottom: .5rem; } .sources p { margin: .15rem 0 0; font-size: .85rem; } .ai pre { overflow: auto; font: .78rem var(--mono); background: var(--panel-2); padding: .6rem; border-radius: 8px; }
+.mode { display: inline-block; padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; border: 1px solid var(--line); } .mode.stub { color: var(--high); border-color: var(--high); } .mode.model { color: var(--low); border-color: var(--low); }
+.riskbar { height: 10px; background: var(--panel-2); border-radius: 6px; overflow: hidden; margin: .4rem 0; } .riskbar span { display: block; height: 100%; background: linear-gradient(90deg, var(--low), var(--medium), var(--critical)); background-size: 100vw 100%; }
+.actioncard { border: 1px solid var(--line); border-left: 3px solid var(--high); border-radius: 8px; padding: .7rem .9rem; background: var(--panel-2); } .actioncard p { margin: .15rem 0; }
+.decision { display: grid; gap: .7rem; } .decision label { display: grid; gap: .3rem; font-size: .9rem; } .decision .actions { align-items: center; flex-wrap: wrap; }
+.nav { margin: 0; border-bottom: none; } .audit-bar { grid-template-columns: 1fr auto; max-width: 420px; }
+.timeline-row td { background: var(--panel-2); cursor: default; } .timeline { list-style: none; margin: 0; padding: .2rem 0 .2rem 1rem; border-left: 2px solid var(--accent); }
+.step { margin: .6rem 0; } .step p { margin: .15rem 0; } .step pre { overflow: auto; font: .78rem var(--mono); background: var(--panel); padding: .6rem; border-radius: 8px; }

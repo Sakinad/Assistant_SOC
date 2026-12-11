@@ -14,6 +14,7 @@ export const hasToken = () => Boolean(getToken());
 
 export function logout() {
   sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
 }
 
 async function send(path: string, options: RequestInit = {}): Promise<Response> {
@@ -51,6 +52,7 @@ export async function login(username: string, password: string): Promise<void> {
   if (res.status === 401) throw new Error("Identifiants incorrects.");
   if (!res.ok) throw new Error(`Erreur de l'API (${res.status}).`);
   sessionStorage.setItem("token", (await res.json()).access_token);
+  sessionStorage.setItem("user", username);
 }
 
 export const listIncidents = (limit = 500) => request<Incident[]>(`/incidents?limit=${limit}`);
@@ -67,3 +69,7 @@ export async function incidentGraph(alertId: string): Promise<Graph> {
 }
 
 export const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+// Nom de l'utilisateur connecté, envoyé comme « approbateur ». Il est déclaré par le navigateur :
+// l'API devra le tirer du JWT pour qu'il ne soit pas falsifiable (voir README).
+export const currentUser = (): string => sessionStorage.getItem("user") ?? "";

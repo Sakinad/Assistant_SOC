@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import AiPanel from "./AiPanel";
 import { AuthError, errorMessage, investigate } from "./api";
-import type { Investigation } from "./types";
+import type { Investigation, RunStatus } from "./types";
 import GraphView from "./GraphView";
 import { Badge } from "./Incidents";
 import { formatTime } from "./utils";
@@ -18,6 +19,11 @@ interface DetailProps {
 export default function Detail({ alertId, onSelect, onClose, onAuthError }: DetailProps) {
   const [data, setData] = useState<Investigation | null>(null);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<"graph" | "ai">("graph");
+  const [aiOpened, setAiOpened] = useState(false);
+  const [runStatus, setRunStatus] = useState<RunStatus | null>(null);
+  const onStatus = useCallback((s: RunStatus | null) => setRunStatus(s), []);
+  const openAi = () => { setAiOpened(true); setTab("ai"); };
   const closeButton = useRef<HTMLButtonElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -26,6 +32,7 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
     let cancelled = false;
     setData(null);
     setError("");
+    setRunStatus(null);
     investigate(alertId)
       .then((d) => !cancelled && setData(d))
       .catch((e: unknown) => {
@@ -90,14 +97,19 @@ export default function Detail({ alertId, onSelect, onClose, onAuthError }: Deta
             )}
           </div>
           <div className="stage">
-            <GraphView alertId={alertId} onAuthError={onAuthError} />
+            <div className="tabs" role="tablist" aria-label="Vue de l'incident">
+              <button type="button" role="tab" aria-selected={tab === "graph"} className={tab === "graph" ? "on" : ""} onClick={() => setTab("graph")}>Graphe</button>
+              <button type="button" role="tab" aria-selected={tab === "ai"} className={tab === "ai" ? "on" : ""} onClick={openAi}>Analyse IA</button>
+            </div>
+            <div hidden={tab !== "graph"}><GraphView alertId={alertId} onAuthError={onAuthError} /></div>
+            {aiOpened && a && <div hidden={tab !== "ai"}><AiPanel key={alertId} alert={a} onStatus={onStatus} /></div>}
           </div>
         </div>
         <footer className="modal-foot">
-          <span className="muted">Les actions de réponse arrivent en semaine 7.</span>
+          <span className="muted">Les actions s'exécutent uniquement dans un bac à sable (simulation).</span>
           <div className="actions">
-            <button type="button" className="ghost" disabled title="Disponible en semaine 7">Expliquer avec l'IA</button>
-            <button type="button" disabled title="Disponible en semaine 7">Approuver la réponse</button>
+            <button type="button" className="ghost" onClick={openAi}>Expliquer avec l'IA</button>
+            <button type="button" onClick={openAi} disabled={runStatus !== "awaiting_approval"} title={runStatus === "awaiting_approval" ? "" : "Lance d'abord l'analyse IA"}>Approuver la réponse</button>
           </div>
         </footer>
       </div>
