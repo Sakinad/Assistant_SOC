@@ -19,13 +19,14 @@ import argparse
 import json
 import logging
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 from cybersoc.config import get_settings
 from cybersoc.rag.chunking import chunks_from_records
 from cybersoc.rag.embeddings import DeterministicHashEmbedder, SentenceTransformerEmbedder
+from cybersoc.rag.ingest_guard import check_document
 from cybersoc.rag.vectorstore import VectorStore
 
 LOGGER = logging.getLogger("cybersoc.rag.ingest")
@@ -45,8 +46,19 @@ def _infer_source_type(path: Path, root: Path) -> str:
     return relative.parts[0] if len(relative.parts) > 1 else "unknown"
 
 
-def iter_records(source: Path) -> Iterator[dict[str, Any]]:
-    """Yield ``{"id", "text", <metadata>}`` records from a file or directory."""
+def iter_records(
+    source: Path,
+    *,
+    guard: bool = True,
+    on_reject: Callable[[Path, list[str]], None] | None = None,
+) -> Iterator[dict[str, Any]]:
+    """Yield ``{"id", "text", <metadata>}`` records from a file or directory.
+
+    ``cti`` documents go through :func:`cybersoc.rag.ingest_guard.check_document`
+    before being yielded; official sources are trusted and fingerprinted instead
+    (see :mod:`cybersoc.rag.integrity`). Set ``guard=False`` only for tests that
+    feed deliberately hostile content.
+    """
     files = [source] if source.is_file() else sorted(source.rglob("*"))
     for path in files:
         if not path.is_file() or path.suffix.lower() not in SUPPORTED_SUFFIXES:
@@ -79,12 +91,32 @@ def iter_records(source: Path) -> Iterator[dict[str, Any]]:
                         for k, v in record.items()
                         if k not in {"id", "text", "content"}
                     }
+                    if guard:
+                        accepted, reasons = check_document(
+                            text, base_meta["source_type"], source_id=doc_id
+                        )
+                        if not accepted:
+                            LOGGER.warning(
+                                "refused %s:%s (%s)", path.name, line_no, "; ".join(reasons)
+                            )
+                            if on_reject:
+                                on_reject(path, reasons)
+                            continue
                     yield {"id": doc_id, "text": text, **base_meta, **extra}
             continue
 
         text = path.read_text(encoding="utf-8", errors="replace").strip()
         if not text:
             continue
+        if guard:
+            accepted, reasons = check_document(
+                text, base_meta["source_type"], source_id=path.stem
+            )
+            if not accepted:
+                LOGGER.warning("refused %s (%s)", path.name, "; ".join(reasons))
+                if on_reject:
+                    on_reject(path, reasons)
+                continue
         yield {"id": path.stem, "text": text, **base_meta}
 
 

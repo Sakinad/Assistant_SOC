@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from cybersoc.rag.pipeline import Source
+from cybersoc.rag.trust import apply_trust
 
 TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
 MAX_SNIPPET = 800
@@ -76,7 +77,7 @@ class VectorKnowledgeBase:
         self._rag = rag
 
     def retrieve(self, question: str, top_k: int | None = None) -> list[Source]:
-        return self._rag.retrieve(question, top_k=top_k)
+        return apply_trust(self._rag.retrieve(question, top_k=top_k))
 
 
 @dataclass(frozen=True)
@@ -182,4 +183,4 @@ class LexicalKnowledgeBase:
                     snippet=chunk.text[:MAX_SNIPPET],
                 )
             )
-        return sources
+        return apply_trust(sources)
