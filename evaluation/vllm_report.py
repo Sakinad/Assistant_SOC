@@ -103,7 +103,7 @@ def main():
         L.append("")
 
     hf = load(d / "speed_qwen2.5-3b_lora16_1ep.json")
-    base = load(d / "benchmark_qwen2.5-3b_fp16.json")
+    base = load(d / "benchmark_qwen2.5-3b_fp16.json") or load(d / "avant_correction" / "benchmark_qwen2.5-3b_fp16.json")
     L += ["## Référence Hugging Face (même GPU)", "", "| Mesure | Valeur |", "|---|---|"]
     if hf:
         k = hf["modes"]["kv_cache"]

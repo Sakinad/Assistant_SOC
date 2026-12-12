@@ -1,0 +1,173 @@
+{
+  "tag": "qwen2.5-3b_fp16_v2",
+  "precision": "FP16",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "adapter": null,
+  "kv_cache": true,
+  "date": "2026-12-12T00:07:19",
+  "prompt_version": "v2-explanation",
+  "gpu": "Tesla T4",
+  "load_time_s": 40.0,
+  "vram_after_load_gb": 5.75,
+  "peak_vram_gb": 5.78,
+  "mcq": {
+    "n": 30,
+    "accuracy": 0.867,
+    "accuracy_ci95": [
+      0.703,
+      0.947
+    ],
+    "unparsed": 0,
+    "latency": {
+      "mean_s": 0.105,
+      "median_s": 0.103,
+      "p95_s": 0.116,
+      "mean_tokens_per_s": 19.0
+    }
+  },
+  "alerts": {
+    "alerts_cyber": {
+      "n": 40,
+      "category_accuracy": 0.9,
+      "category_accuracy_ci95": [
+        0.769,
+        0.96
+      ],
+      "category_macro_f1": 0.912,
+      "per_class": {
+        "brute_force": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "support": 5
+        },
+        "port_scan": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "sql_injection": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.889,
+          "support": 5
+        },
+        "phishing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "ransomware": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.889,
+          "support": 5
+        },
+        "data_exfiltration": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "privilege_escalation": {
+          "precision": 0.714,
+          "recall": 1.0,
+          "f1": 0.833,
+          "support": 5
+        },
+        "benign": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.889,
+          "support": 5
+        }
+      },
+      "severity_accuracy": 0.55,
+      "mitre_accuracy": 0.225,
+      "invalid_format_rate": 0.025,
+      "invalid_mitre_rate": 0.15,
+      "unsupported_entity_rate": 0.0,
+      "hallucination_rate": 0.15,
+      "latency": {
+        "mean_s": 2.73,
+        "median_s": 2.629,
+        "p95_s": 3.276,
+        "mean_tokens_per_s": 18.6
+      }
+    },
+    "alerts_soc_logs": {
+      "n": 40,
+      "category_accuracy": 0.775,
+      "category_accuracy_ci95": [
+        0.625,
+        0.877
+      ],
+      "category_macro_f1": 0.732,
+      "per_class": {
+        "brute_force": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.769,
+          "support": 5
+        },
+        "port_scan": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "sql_injection": {
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.571,
+          "support": 5
+        },
+        "phishing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "ransomware": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        },
+        "data_exfiltration": {
+          "precision": 0.556,
+          "recall": 1.0,
+          "f1": 0.714,
+          "support": 5
+        },
+        "privilege_escalation": {
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "support": 5
+        },
+        "benign": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      },
+      "severity_accuracy": 0.35,
+      "mitre_accuracy": 0.225,
+      "invalid_format_rate": 0.025,
+      "invalid_mitre_rate": 0.05,
+      "unsupported_entity_rate": 0.0,
+      "hallucination_rate": 0.05,
+      "latency": {
+        "mean_s": 2.767,
+        "median_s": 2.659,
+        "p95_s": 3.412,
+        "mean_tokens_per_s": 18.7
+      }
+    }
+  },
+  "throughput": {}
+}

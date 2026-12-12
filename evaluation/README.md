@@ -17,6 +17,7 @@ Ce dossier contient les jeux de test cyber, le script de benchmark et le script 
 | `merge_adapter.py` | Fusionne un adaptateur LoRA dans le modèle de base (pour vLLM) |
 | `vllm_bench.py` | Mesure un serveur vLLM : TTFT, latence, débit selon la concurrence, qualité |
 | `vllm_report.py` | Tableau de synthèse de la semaine 7 |
+| `check_leakage.py` | Cherche, dans les alertes, les mots qui révèlent la réponse (type d'attaque, nom de malware ou d'exploit) |
 | `compare.py` | Compare deux modèles et écrit `results/benchmark_comparison.md` |
 | `build_finetune_data.py` | Génère le dataset de fine-tuning dans `data/finetune/` (train.jsonl, val.jsonl, stats.json) |
 | `finetune_qlora.py` | Fine-tuning LoRA / QLoRA ; écrit l'adaptateur (hors dépôt) et `results/finetune_<tag>.json` |
@@ -222,3 +223,16 @@ python evaluation/vllm_report.py
 | Référence | `mitre_attack_ids.txt` | 706 techniques et sous-techniques ATT&CK | base officielle MITRE (contrôle des identifiants, pas un jeu d'entraînement) |
 
 Les modèles de base (Qwen2.5-3B-Instruct, Phi-3.5-mini-Instruct) sont pré-entraînés par leurs éditeurs : nous ne les ré-entraînons pas, nous les évaluons puis nous ajoutons un adaptateur LoRA. Le benchmark de qualité porte sur 110 éléments de test (30 + 40 + 40) ; les mesures de vitesse et de débit utilisent quelques alertes répétées et ne mesurent pas la qualité. Aucune alerte de test n'apparaît dans les données d'entraînement ni de validation (contrôle de similarité dans `build_finetune_data.py`).
+
+## Correction méthodologique : réponse visible dans le texte des alertes
+
+**Constat** (Sakina, puis vérifié avec `check_leakage.py`) : dans `alerts_soc_logs.jsonl`, 27 alertes sur 40 contenaient le type d'attaque en toutes lettres ; dans `alerts_cyber.jsonl`, 7 sur 40 contenaient le type d'attaque ou un nom de malware ou d'exploit (alertes 07, 14, 15, 22, 24, 34 et 35). Le modèle n'avait alors qu'à recopier ces mots : les scores de catégorie étaient gonflés (environ 90 % dès le modèle de base) et l'écart entre modèle de base et modèle fine-tuné était masqué.
+
+**Corrections**
+- `alerts_soc_logs.jsonl` : version corrigée par Sakina (branche `feature/backend`).
+- `alerts_cyber.jsonl` : les 7 alertes ont été reformulées en décrivant seulement les observations (étiquettes inchangées). Contrôle : 0 alerte sur 40 avec un terme révélateur selon `check_leakage.py` ; similarité maximale avec les données d'entraînement et de validation : 0,48 (seuil de rejet : 0,6).
+- Les mesures de qualité qui utilisent ces deux jeux ont été refaites (étiquette `_v2` dans `results/`). Les anciens résultats sont conservés dans `results/avant_correction/` à titre d'historique : **ne pas les citer comme résultats**. Les mesures de vitesse, de mémoire et de débit ne dépendent pas des jeux de test et restent valables.
+
+**Données d'entraînement** : selon `check_leakage.py`, 94 alertes sur 1 200 (7,8 %) contiennent un terme révélateur (port scan 25 %, injection SQL, ransomware et phishing 13 % chacun, les quatre autres catégories 0 %). L'entraînement n'a pas été refait : la majorité des exemples ne donne pas le type d'attaque dans le texte, et l'évaluation sur jeux corrigés indique si le modèle fine-tuné a malgré tout appris un raccourci. Le contrôle est approximatif (liste de mots) et ne mesure pas la qualité des étiquettes.
+
+**Limites** : jeux de test toujours petits (40 alertes chacun) ; la liste de mots du contrôle est incomplète (une alerte peut révéler sa catégorie autrement) ; les alertes réécrites l'ont été avec l'aide d'un assistant IA.
