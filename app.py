@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()
 import json
 import sqlite3
 from fastapi import FastAPI, HTTPException, Depends
@@ -34,6 +36,8 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     if not user or not user.get("username"):
         raise HTTPException(status_code=401, detail="Token invalide ou expiré")
     return user
+from graph_route import make_graph_router
+app.include_router(make_graph_router(get_current_user))
 
 @app.post("/login")
 def login(form: OAuth2PasswordRequestForm = Depends()):

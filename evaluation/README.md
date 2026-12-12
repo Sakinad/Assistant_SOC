@@ -1,4 +1,4 @@
-# Benchmark, fine-tuning et optimisation des SLM (Fati, semaines 2 à 6)
+# Benchmark, fine-tuning, optimisation et serving des SLM (Fati, semaines 2 à 7)
 
 Ce dossier contient les jeux de test cyber, le script de benchmark et le script de comparaison.
 
@@ -6,7 +6,7 @@ Ce dossier contient les jeux de test cyber, le script de benchmark et le script 
 | Fichier | Rôle |
 |---|---|
 | `data/qa_cyber.jsonl` | 30 QCM de culture cyber (MITRE ATT&CK, CVE/CWE, réseau, Windows, sécurité des LLM) |
-| `data/alerts_cyber.jsonl` | 40 alertes SOC rédigées à la main (Fati) : 8 catégories, 5 alertes par catégorie, sévérité, technique(s) MITRE acceptée(s) |
+| `data/alerts_cyber.jsonl` | 40 alertes SOC rédigées avec l'aide d'un assistant IA, puis relues par Fati : 8 catégories, 5 alertes par catégorie, sévérité, technique(s) MITRE acceptée(s) |
 | `data/alerts_soc_logs.jsonl` | 40 alertes issues de flux réseau et de logs (Sakina), même format |
 | `data/alerts_val.jsonl` | Validation (120 alertes, formulations inédites) au format alertes ; sert à choisir entre plusieurs adaptateurs, jamais au rapport final |
 | `data/mitre_attack_ids.txt` | IDs ATT&CK Enterprise valides (techniques et sous-techniques), extraits de la base officielle MITRE, pour détecter les techniques inventées |
@@ -14,6 +14,10 @@ Ce dossier contient les jeux de test cyber, le script de benchmark et le script 
 | `triage_demo.py` | Essayer le modèle fine-tuné sur une alerte (pour toute l'équipe) |
 | `bench_speed.py` | Vitesse et mémoire selon la précision (FP16, INT8, INT4) avec et sans KV cache |
 | `optim_report.py` | Tableau de synthèse de l'optimisation (qualité, mémoire, vitesse, KV cache) |
+| `merge_adapter.py` | Fusionne un adaptateur LoRA dans le modèle de base (pour vLLM) |
+| `vllm_bench.py` | Mesure un serveur vLLM : TTFT, latence, débit selon la concurrence, qualité |
+| `vllm_report.py` | Tableau de synthèse de la semaine 7 |
+| `check_leakage.py` | Cherche, dans les alertes, les mots qui révèlent la réponse (type d'attaque, nom de malware ou d'exploit) |
 | `compare.py` | Compare deux modèles et écrit `results/benchmark_comparison.md` |
 | `build_finetune_data.py` | Génère le dataset de fine-tuning dans `data/finetune/` (train.jsonl, val.jsonl, stats.json) |
 | `finetune_qlora.py` | Fine-tuning LoRA / QLoRA ; écrit l'adaptateur (hors dépôt) et `results/finetune_<tag>.json` |
@@ -181,3 +185,54 @@ Variante entraînée directement sur le modèle FP16 (`finetune_qlora.py --bits 
 **Règle de décision fixée avant les résultats** : adopter le LoRA FP16 s'il atteint au moins 82 % de moyenne (catégorie, sévérité, MITRE) sur les 40 premières alertes de `alerts_val` avec au plus 2 identifiants MITRE inexistants. Résultat : 88,3 % et 0 identifiant inexistant, donc adopté (le QLoRA INT4 faisait 85 % sur les mêmes alertes).
 
 **Lecture** : même précision qu'à l'entraînement, l'adaptateur ne produit plus d'identifiants MITRE faux, garde le QCM de la base FP16 et retrouve la vitesse de la base. Compromis : 2,8 fois plus de mémoire que le QLoRA INT4. Les écarts entre LoRA FP16 et QLoRA INT4 sur les jeux de test (une à trois alertes sur 40) ne sont pas significatifs. La sévérité reste le point faible (convention propre à nos données, autre sur `alerts_soc_logs`).
+
+## Serving avec vLLM (semaine 7)
+
+**Question** : que gagne-t-on à servir le modèle fine-tuné avec vLLM, plutôt qu'avec Hugging Face, quand plusieurs requêtes arrivent en même temps ?
+
+- **Modèle servi** : Qwen2.5-3B-Instruct avec l'adaptateur LoRA FP16 fusionné (`merge_adapter.py`), en FP16 (la T4 ne gère pas le bfloat16), contexte limité à 2 048 tokens.
+- **Serveur** : `vllm serve <dossier> --served-model-name soc-lora16 --dtype half --max-model-len 2048 --gpu-memory-utilization 0.85`, avec `--enable-prefix-caching` ou `--no-enable-prefix-caching`.
+- **Client** : `vllm_bench.py` envoie 32 alertes par niveau de concurrence (1, 4, 8 et 16 requêtes simultanées), réponses en flux, et mesure TTFT, latence, tokens/s au total et alertes/s. Il contrôle aussi la qualité servie (catégorie, MITRE, format) et lit les métriques du cache de préfixes.
+- **Cache de préfixes** : il ne réutilise que le **début** identique des prompts. Dans notre prompt, l'alerte vient avant les consignes (comme à l'entraînement), donc la partie commune est courte. On mesure donc aussi un scénario d'agent avec de longues consignes communes (`--long-prefix`), où le cache est censé aider davantage.
+- **Attention** : FlashAttention 2 n'est pas disponible sur la Tesla T4 ; on compare l'attention optimisée de PyTorch (`sdpa`) à l'attention standard (`eager`), avec `bench_speed.py --attn`.
+- **Mémoire** : vLLM réserve à l'avance une fraction fixe de la mémoire GPU (0,85) ; on relève dans son journal la mémoire du modèle, la taille du cache KV et le backend d'attention choisi (`results/vllm_server_log_*.txt`).
+
+```bash
+python evaluation/merge_adapter.py --adapter <dossier_adapter> --out /content/merged_lora16
+python evaluation/vllm_bench.py --url http://127.0.0.1:8000 --model soc-lora16 --tag lora16_default_cache_on
+python evaluation/vllm_report.py
+```
+
+**Limites**
+- Mesures sur un seul GPU Tesla T4 de Colab, une seule exécution par configuration : variabilité de quelques pourcents.
+- Le client et le serveur tournent sur la même machine : le réseau n'est pas mesuré.
+- Par défaut, les mêmes 32 alertes sont renvoyées à chaque niveau de concurrence : le cache de préfixes réutilise alors aussi des prompts déjà vus en entier, ce qui le favorise. Le mode `--unique` de `vllm_bench.py` rend chaque requête différente dès le début de l'alerte ; c'est lui qui mesure l'effet des seules consignes communes.
+- Le scénario « consignes longues » est artificiel : il illustre l'effet du cache, mais la qualité des réponses n'est pas évaluée avec ces consignes.
+- La comparaison avec Hugging Face porte sur un seul modèle et une génération sans cache partagé entre requêtes.
+
+## Volume des données
+
+| Rôle | Jeu | Taille | Provenance |
+|---|---|---|---|
+| Test (benchmark) | `qa_cyber.jsonl` | 30 QCM | rédigé avec l'aide d'un assistant IA, puis relu |
+| Test (benchmark) | `alerts_cyber.jsonl` | 40 alertes (8 catégories × 5) | rédigé avec l'aide d'un assistant IA, puis relu |
+| Test (benchmark) | `alerts_soc_logs.jsonl` | 40 alertes | fourni par Sakina (flux réseau et journaux) |
+| Choix du modèle | `alerts_val.jsonl` | 120 alertes (15 par catégorie, formulations inédites) | généré par script, jamais utilisé pour le rapport final |
+| Entraînement | `data/finetune/train.jsonl` | 1 200 exemples (150 par catégorie) | généré par script (`build_finetune_data.py`, graine 42) à partir de 64 gabarits |
+| Validation de l'entraînement | `data/finetune/val.jsonl` | 120 exemples | 16 gabarits réservés, jamais vus à l'entraînement |
+| Référence | `mitre_attack_ids.txt` | 706 techniques et sous-techniques ATT&CK | base officielle MITRE (contrôle des identifiants, pas un jeu d'entraînement) |
+
+Les modèles de base (Qwen2.5-3B-Instruct, Phi-3.5-mini-Instruct) sont pré-entraînés par leurs éditeurs : nous ne les ré-entraînons pas, nous les évaluons puis nous ajoutons un adaptateur LoRA. Le benchmark de qualité porte sur 110 éléments de test (30 + 40 + 40) ; les mesures de vitesse et de débit utilisent quelques alertes répétées et ne mesurent pas la qualité. Aucune alerte de test n'apparaît dans les données d'entraînement ni de validation (contrôle de similarité dans `build_finetune_data.py`).
+
+## Correction méthodologique : réponse visible dans le texte des alertes
+
+**Constat** (Sakina, puis vérifié avec `check_leakage.py`) : dans `alerts_soc_logs.jsonl`, 27 alertes sur 40 contenaient le type d'attaque en toutes lettres ; dans `alerts_cyber.jsonl`, 7 sur 40 contenaient le type d'attaque ou un nom de malware ou d'exploit (alertes 07, 14, 15, 22, 24, 34 et 35). Le modèle n'avait alors qu'à recopier ces mots : les scores de catégorie étaient gonflés (environ 90 % dès le modèle de base) et l'écart entre modèle de base et modèle fine-tuné était masqué.
+
+**Corrections**
+- `alerts_soc_logs.jsonl` : version corrigée par Sakina (branche `feature/backend`).
+- `alerts_cyber.jsonl` : les 7 alertes ont été reformulées en décrivant seulement les observations (étiquettes inchangées). Contrôle : 0 alerte sur 40 avec un terme révélateur selon `check_leakage.py` ; similarité maximale avec les données d'entraînement et de validation : 0,48 (seuil de rejet : 0,6).
+- Les mesures de qualité qui utilisent ces deux jeux ont été refaites (étiquette `_v2` dans `results/`). Les anciens résultats sont conservés dans `results/avant_correction/` à titre d'historique : **ne pas les citer comme résultats**. Les mesures de vitesse, de mémoire et de débit ne dépendent pas des jeux de test et restent valables.
+
+**Données d'entraînement** : selon `check_leakage.py`, 94 alertes sur 1 200 (7,8 %) contiennent un terme révélateur (port scan 25 %, injection SQL, ransomware et phishing 13 % chacun, les quatre autres catégories 0 %). L'entraînement n'a pas été refait : la majorité des exemples ne donne pas le type d'attaque dans le texte, et l'évaluation sur jeux corrigés indique si le modèle fine-tuné a malgré tout appris un raccourci. Le contrôle est approximatif (liste de mots) et ne mesure pas la qualité des étiquettes.
+
+**Limites** : jeux de test toujours petits (40 alertes chacun) ; la liste de mots du contrôle est incomplète (une alerte peut révéler sa catégorie autrement) ; les alertes réécrites l'ont été avec l'aide d'un assistant IA.

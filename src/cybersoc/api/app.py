@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from cybersoc.api.service import SOCService, build_default_service
 
-API_VERSION = "0.1.0"
+API_VERSION = "0.2.0"  # contrat figé pour le dashboard (docs/api_service.md)
 
 
 class DecisionIn(BaseModel):
@@ -81,6 +81,10 @@ def create_app(
         if not alert.get("alert_id") or not alert.get("hostname"):
             raise HTTPException(status_code=422, detail="alert_id and hostname are required")
         return app.state.service.start(alert)
+
+    @app.get("/alerts", dependencies=guard)
+    def list_alerts() -> list[dict[str, Any]]:
+        return app.state.service.list_runs()
 
     @app.get("/alerts/{thread_id}", dependencies=guard)
     def get_alert(thread_id: str) -> dict[str, Any]:

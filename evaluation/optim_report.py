@@ -14,8 +14,8 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_CONFIGS = ["Base FP16=qwen2.5-3b_fp16", "Base INT8=qwen2.5-3b_int8", "Base INT4 (NF4)=qwen2.5-3b_nf4",
-                   "QLoRA INT4 (3 époques)=qwen2.5-3b_qlora_3ep_nf4", "LoRA FP16 fusionné (1 époque)=qwen2.5-3b_lora16_1ep"]
+DEFAULT_CONFIGS = ["Base FP16=qwen2.5-3b_fp16_v2", "Base INT8=qwen2.5-3b_int8_v2", "Base INT4 (NF4)=qwen2.5-3b_nf4_v2",
+                   "LoRA FP16 fusionné (1 époque)=qwen2.5-3b_lora16_1ep_v2"]
 DASH = "—"
 
 
@@ -37,7 +37,8 @@ def main():
     cfgs = []
     for c in args.configs:
         label, tag = c.rsplit("=", 1)
-        cfgs.append((label, load(args.out_dir / f"benchmark_{tag}.json"), load(args.out_dir / f"speed_{tag}.json")))
+        speed_tag = tag[:-3] if tag.endswith("_v2") else tag  # la vitesse ne depend pas des jeux de test
+        cfgs.append((label, load(args.out_dir / f"benchmark_{tag}.json"), load(args.out_dir / f"speed_{speed_tag}.json")))
     L = ["# Optimisation : précision (FP16, INT8, INT4) et KV cache", "",
          "Qwen2.5-3B-Instruct, GPU Tesla T4, décodage déterministe. INT8 = LLM.int8 (bitsandbytes), INT4 = NF4 (bitsandbytes). "
          "Entre parenthèses : écart en points par rapport à la première configuration.", ""]
