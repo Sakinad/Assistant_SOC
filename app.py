@@ -7,6 +7,19 @@ from datetime import datetime, timezone
 from pydantic import BaseModel
 
 app = FastAPI(title="CyberSOC AI API")
+from fastapi.middleware.cors import CORSMiddleware
+import os
+
+MAROUA_API_URL = "http://127.0.0.1:8001"
+MAROUA_API_TOKEN = os.getenv("CYBERSOC_API_TOKEN") 
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 def query(sql, params=()):
@@ -16,18 +29,20 @@ def query(sql, params=()):
     db.close()
     return rows
 
-def get_current_user(token: str = Depends(oauth2_scheme)):
-    username = decode_token(token)
-    if not username:
+def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+    user = decode_token(token)
+    if not user or not user.get("username"):
         raise HTTPException(status_code=401, detail="Token invalide ou expiré")
-    return username
+    return user
 
 @app.post("/login")
 def login(form: OAuth2PasswordRequestForm = Depends()):
-    if not verify_user(form.username, form.password):
+    user = verify_user(form.username, form.password)
+    if not user:
         raise HTTPException(status_code=401, detail="Identifiants incorrects")
-    token = create_token(form.username)
+    token = create_token(user["username"], user["role"])
     return {"access_token": token, "token_type": "bearer"}
+
 
 @app.get("/health")
 def health():
@@ -74,11 +89,11 @@ class ApprovalRequest(BaseModel):
 def approve_incident(
     alert_id: str,
     body: ApprovalRequest,
-    user: str = Depends(get_current_user),
+    current_user: dict = Depends(get_current_user),
 ):
-    if body.decision not in ("approved", "rejected"):
-        raise HTTPException(status_code=400, detail="decision doit être 'approved' ou 'rejected'")
-
+    if current_user["role"] != "analyst":
+        raise HTTPException(status_code=403, detail="Role insuffisant pour approuver")
+    user = current_user["username"]
     rows = query("SELECT * FROM alerts WHERE alert_id = ?", (alert_id,))
     if not rows:
         raise HTTPException(status_code=404, detail="Alerte introuvable")
@@ -104,7 +119,67 @@ def approve_incident(
         "decided_at": decided_at,
     }
 
-    return approval_payloady
+    return approval_payload
+@app.post("/incidents/{alert_id}/approve")
+def approve_incident(
+    alert_id: str,
+    body: ApprovalRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    if current_user["role"] != "analyst":
+        raise HTTPException(status_code=403, detail="Role insuffisant pour approuver")
+    user = current_user["username"]
+
+    if body.decision not in ("approved", "rejected"):
+        raise HTTPException(status_code=400, detail="decision doit être 'approved' ou 'rejected'")
+
+    rows = query("SELECT * FROM alerts WHERE alert_id = ?", (alert_id,))
+    if not rows:
+        raise HTTPException(status_code=404, detail="Alerte introuvable")
+
+    decided_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    db = sqlite3.connect("alerts.db")
+    db.execute(
+        "UPDATE alerts SET approval_status = ?, approved_by = ?, approved_at = ? WHERE alert_id = ?",
+        (body.decision, user, decided_at, alert_id),
+    )
+    db.commit()
+    db.close()
+
+    log_action(user, f"incident_{body.decision}", alert_id, body.comment or "")
+
+    approval_payload = {
+        "alert_id": alert_id,
+        "decision": body.decision,
+        "approver": user,
+        "comment": body.comment,
+        "decided_at": decided_at,
+    }
+
+    # Transmission a l'API de Maroua (thread_id = alert_id, voir sa doc section 7)
+    headers = {"Authorization": f"Bearer {MAROUA_API_TOKEN}"} if MAROUA_API_TOKEN else {}
+    try:
+        resp = httpx.post(
+            f"{MAROUA_API_URL}/alerts/{alert_id}/decision",
+            headers=headers,
+            json={"decision": body.decision, "approver": user, "comment": (body.comment or "")[:300]},
+            timeout=10,
+        )
+        if resp.status_code == 409:
+            log_action(user, "workflow_already_completed", alert_id, "")
+            approval_payload["execution"] = resp.json()
+        elif resp.status_code == 404:
+            log_action(user, "workflow_unknown_thread", alert_id, "thread_id introuvable chez Maroua")
+        else:
+            resp.raise_for_status()
+            run = resp.json()
+            approval_payload["execution"] = run
+            log_action(user, "workflow_executed", alert_id, str(run.get("status")))
+    except httpx.RequestError as exc:
+        log_action(user, "forward_failed", alert_id, str(exc))
+
+    return approval_payload
 
 def log_action(actor, action, alert_id, details=""):
     db = sqlite3.connect("alerts.db")
