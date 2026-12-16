@@ -1,6 +1,31 @@
-# Benchmark, fine-tuning, optimisation et serving des SLM (Fati, semaines 2 à 7)
+# Benchmark, fine-tuning, optimisation et serving des SLM (Fati, semaines 2 à 8)
 
 Ce dossier contient les jeux de test cyber, le script de benchmark et le script de comparaison.
+
+## Démarrage rapide
+
+**Où lancer quoi.** L'évaluation, le fine-tuning et le serving des modèles demandent un GPU : on les lance sur Google Colab (GPU T4 gratuit) avec les notebooks de `notebooks/` (voir `notebooks/README.md`). Sur un PC sans GPU, on peut :
+- vérifier que les scripts fonctionnent, avec un faux modèle : `python evaluation/evaluate.py --mock --tag test --out-dir <dossier_temporaire>` ;
+- régénérer les figures et le document de résultats : `python evaluation/make_report.py`.
+
+**Installation** (Python 3.10 ou plus récent) :
+```bash
+pip install -r evaluation/requirements.txt
+```
+Sur Colab, `torch` est déjà installé ; vLLM s'installe à part dans un environnement GPU (`pip install vllm`, 5 à 15 minutes).
+
+**Reproduire les résultats, dans l'ordre**
+
+| Étape | Commande ou notebook |
+|---|---|
+| 1. Données d'entraînement et contrôle de fuite | `python evaluation/build_finetune_data.py` puis `python evaluation/check_leakage.py` |
+| 2. Qualité (Qwen, Phi, INT8, INT4) | `evaluate.py` sur Colab (`reeval_v2_jeux_corriges.ipynb`) |
+| 3. Fine-tuning | `finetune_qlora.py --bits 16 --epochs 1` sur Colab (`week6_lora_fp16.ipynb`) |
+| 4. Vitesse, mémoire, KV cache | `bench_speed.py` sur Colab |
+| 5. Serving vLLM | `merge_adapter.py`, puis `vllm serve` et `vllm_bench.py` (`week7_vllm.ipynb`, `week7b_vllm_unique.ipynb`) |
+| 6. Tableaux et figures | `compare.py`, `optim_report.py`, `vllm_report.py`, puis `make_report.py` |
+
+**Structure** : `evaluation/` (scripts et jeux de test), `results/` (résultats bruts, voir `results/README.md`), `docs/` (`resultats_slm.md` et `figures/`), `notebooks/`.
 
 ## Contenu
 | Fichier | Rôle |
@@ -18,6 +43,7 @@ Ce dossier contient les jeux de test cyber, le script de benchmark et le script 
 | `vllm_bench.py` | Mesure un serveur vLLM : TTFT, latence, débit selon la concurrence, qualité |
 | `vllm_report.py` | Tableau de synthèse de la semaine 7 |
 | `check_leakage.py` | Cherche, dans les alertes, les mots qui révèlent la réponse (type d'attaque, nom de malware ou d'exploit) |
+| `make_report.py` | Génère les figures (`docs/figures/`) et le document de résultats `docs/resultats_slm.md` à partir de `results/` |
 | `compare.py` | Compare deux modèles et écrit `results/benchmark_comparison.md` |
 | `build_finetune_data.py` | Génère le dataset de fine-tuning dans `data/finetune/` (train.jsonl, val.jsonl, stats.json) |
 | `finetune_qlora.py` | Fine-tuning LoRA / QLoRA ; écrit l'adaptateur (hors dépôt) et `results/finetune_<tag>.json` |
