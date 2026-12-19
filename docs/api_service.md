@@ -50,6 +50,18 @@ Le jeton se transmet de trois façons, au choix :
 Réponses d'erreur d'authentification : `401` avec
 `{"detail": "missing bearer token"}` ou `{"detail": "invalid token"}`.
 
+### Trois modes (v0.3, semaine 7) — `GET /health` indique lequel est actif
+
+| `auth` | Variable | Qui est l'approbateur ? |
+|---|---|---|
+| `users` | `CYBERSOC_API_USERS="jeton1:chayma,jeton2:sakina"` | **La personne du jeton.** Le corps de la requête ne décide pas. |
+| `token` | `CYBERSOC_API_TOKEN` (jeton partagé) | Celui que l'appelant déclare (`approver_source: request_body`). Mode hérité. |
+| `open` | rien | Celui que l'appelant déclare. Portable de labo uniquement. |
+
+Pourquoi : avec un jeton partagé, n'importe qui peut écrire `"approver": "admin"` et la piste d'audit
+ment. En mode `users`, l'identité vient du jeton ; envoyer le nom d'un autre → `403`.
+Générer des jetons longs et aléatoires, ne jamais les écrire dans Git (`.env` est ignoré).
+
 ## 3. Objet `AlertRun` — la réponse de `POST /alerts`, `GET /alerts/{id}`
 
 Exemple **réel** (alerte `lab-5760`, tronqué à 3 passages sur 5) :
@@ -175,15 +187,31 @@ Content-Type: application/json
 ```
 
 - `decision` : `"approved"` ou `"rejected"` (autre valeur → `422`).
-- `approver` : 1 à 64 caractères, obligatoire.
+- `approver` : 1 à 64 caractères. **Obligatoire en modes `token` et `open`.** En mode `users`, il est
+  optionnel : omis ou égal à l'utilisateur authentifié, sinon `403`. Le dashboard doit donc cesser
+  d'envoyer un nom libre (voir `docs/week7_integration_experience.md` §5).
 - `comment` : 300 caractères maximum, optionnel.
 - Réponse : l'`AlertRun` complet, `status` passé à `completed`.
+
+### Annuler : `POST /alerts/{thread_id}/undo`
+
+```http
+POST /alerts/{thread_id}/undo
+Authorization: Bearer <jeton>
+{ "reason": "faux positif" }
+```
+
+Annule une action **appliquée et réversible** (bac à sable). Exige un utilisateur nommé : en mode `token`
+ou `open` → `403`. L'annulation est inscrite dans l'audit (`agent_name: "undo"`, `actor`) et dans le journal
+d'actions chaîné par hachage. Réponse : l'`AlertRun` + `undo_record_id`.
+`409` si rien n'a été exécuté, si l'action n'est pas réversible ou si elle est déjà annulée ; `403` si
+l'utilisateur n'est pas dans `CYBERSOC_APPROVERS` ; `404` si le `thread_id` est inconnu.
 
 ## 8. Autres routes
 
 | Route | Réponse |
 |---|---|
-| `GET /health` | `{status, api_version, mode, model, knowledge_backend, auth, alerts_tracked, checked_at}` |
+| `GET /health` | `{status, api_version, mode, model, knowledge_backend, auth, approver_source, components, warnings, alerts_tracked, checked_at}` — `warnings` liste chaque module remplacé par un mock |
 | `GET /alerts` | `AlertRun[]`, plus récent d'abord |
 | `GET /knowledge/search?q=…&top_k=1..10` | `KnowledgeItem[]` (mêmes champs que §6) |
 
@@ -192,8 +220,9 @@ Content-Type: application/json
 | Code | Cas | Corps |
 |---|---|---|
 | `401` | jeton absent ou faux | `{"detail": "invalid token"}` |
+| `403` | approbateur ≠ utilisateur authentifié ; annulation anonyme ou non autorisée | `{"detail": "approver must match the authenticated user"}` |
 | `404` | `thread_id` inconnu | `{"detail": "unknown thread_id"}` |
-| `409` | décision sur un run déjà terminé | `{"detail": "workflow is completed"}` |
+| `409` | décision sur un run déjà terminé ; annulation impossible | `{"detail": "workflow is completed"}` |
 | `422` | corps invalide (champ manquant, valeur hors liste) | erreur pydantic standard |
 
 ## 10. Types TypeScript prêts à copier
