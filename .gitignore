@@ -71,3 +71,11 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+alerts.db
+venv/
+
+*.zip
+adapters/
+merged_*/
+*.safetensors
+__pycache__/

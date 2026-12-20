@@ -41,23 +41,51 @@ _RULES: list[tuple[tuple[str, ...], str, str, str]] = [
     (("exfiltrat", "large outbound", "uploaded"), "data_exfiltration", "high", "T1041"),
     (("unique ports", "port scan", "portscan", "syn scan"), "port_scan", "medium", "T1046"),
     (("failed password", "failed login", "failed ssh", "authentication failed",
-      "credential guessing", "brute", "eventid 4625"), "brute_force", "medium", "T1110"),
+      "authentication failure", "authentication failures", "login failure", "logon failure",
+      "missed the password", "wrong password", "incorrect password", "bad password",
+      "invalid password", "invalid user", "invalid credentials", "multiple failed",
+      "repeated failed", "access denied", "account lockout", "account locked",
+      "credential guessing", "password guessing", "password spray", "brute",
+      "eventid 4625"), "brute_force", "medium", "T1110"),
     (("new user added", "sudo", "privilege", "useradd", "admin group"), "privilege_escalation", "high", "T1548"),
 ]
 
 _ALERT_RE = re.compile(r"Alert: (.*?)\nReturn ONLY", re.S)
 
 
+BRUTE_FORCE_MIN_ATTEMPTS = 3     # attempts needed for the count-only fallback
+BRUTE_FORCE_HIGH_ATTEMPTS = 10   # attempts that raise the severity to "high"
+
+_COUNT_RE = re.compile(
+    r"(\d+)\s*(?:x\s*)?(?:times|attempts?|tries|failures?|failed|failed (?:logins?|attempts?)|events?)\b"
+    r"|(?:attempts?|failures?|count)\s*[:=]\s*(\d+)")
+_AUTH_WORD_RE = re.compile(r"password|login|logon|auth|credential|ssh|rdp|account")
+
+
+def _attempt_count(low: str) -> int:
+    """Largest attempt count written in the alert ("15 failed logins", "attempts=7")."""
+    counts = [int(a or b) for a, b in _COUNT_RE.findall(low)]
+    return max(counts, default=0)
+
+
 def classify_by_rules(alert_text: str) -> dict:
     """Crude keyword classifier. It only exists to exercise the plumbing."""
     low = alert_text.lower()
+    attempts = _attempt_count(low)
     for keywords, category, severity, mitre in _RULES:
         hit = next((k for k in keywords if k in low), None)
         if hit:
             if category == "brute_force" and "successful" in low and "no successful" not in low:
                 severity = "critical"
+            elif category == "brute_force" and attempts >= BRUTE_FORCE_HIGH_ATTEMPTS:
+                severity = "high"   # many attempts in one alert: a burst, not a typo
             return {"category": category, "severity": severity, "mitre": mitre,
                     "explanation": f"Matched the keyword '{hit}' in the alert."}
+    # Fallback: a bare "N failed/invalid/wrong ... attempts" with no known keyword.
+    if attempts >= BRUTE_FORCE_MIN_ATTEMPTS and _AUTH_WORD_RE.search(low):
+        severity = "high" if attempts >= BRUTE_FORCE_HIGH_ATTEMPTS else "medium"
+        return {"category": "brute_force", "severity": severity, "mitre": "T1110",
+                "explanation": f"{attempts} authentication attempts mentioned in the alert."}
     return {"category": "benign", "severity": "low", "mitre": "none",
             "explanation": "No suspicious pattern found in the alert."}
 

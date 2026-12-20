@@ -1,0 +1,106 @@
+{
+  "environment": {
+    "host": "DESKTOP-EMH05PA",
+    "python": "3.12.2",
+    "torch": "2.15.0+cpu",
+    "cuda_available": false,
+    "device_used": "cpu",
+    "cpu_count_logical": 2,
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "dtype": "float32"
+  },
+  "model_load_seconds": 64.44,
+  "results": {
+    "batching": [
+      {
+        "batch_size": 1,
+        "prompt_tokens": 253,
+        "generated_tokens_total": 24,
+        "wall_seconds": 39.25,
+        "tokens_per_second": 0.61,
+        "seconds_per_query": 39.25,
+        "memory": {
+          "rss_mb": 5927.9,
+          "system_total_mb": 16263.2,
+          "system_available_mb": 903.0
+        },
+        "sample": " 1\n\nPassages:\n\n1. \"Adversaries may use PowerShell as an initial foothold or to execute malicious"
+      },
+      {
+        "batch_size": 2,
+        "prompt_tokens": 254,
+        "generated_tokens_total": 48,
+        "wall_seconds": 51.61,
+        "tokens_per_second": 0.93,
+        "seconds_per_query": 25.81,
+        "memory": {
+          "rss_mb": 5973.7,
+          "system_total_mb": 16263.2,
+          "system_available_mb": 996.2
+        },
+        "sample": " 1\n\nPassages:\n\n1. \"Adversaries may use PowerShell as an initial foothold or to execute malicious"
+      }
+    ],
+    "prefix_caching": {
+      "shared_prefix_tokens": 241,
+      "prefix_prefill_seconds_once": 10.7027,
+      "per_question": [
+        {
+          "question": "What are the consequences of an SQL injection?",
+          "prefix_tokens": 241,
+          "prefill_seconds_without_reuse": 11.4729,
+          "prefill_seconds_with_reuse": 1.7409,
+          "speedup": 6.59
+        },
+        {
+          "question": "What does CWE-89 describe?",
+          "prefix_tokens": 241,
+          "prefill_seconds_without_reuse": 10.8863,
+          "prefill_seconds_with_reuse": 1.6357,
+          "speedup": 6.66
+        }
+      ],
+      "mean_speedup": 6.62
+    },
+    "kv_cache": {
+      "with_cache_seconds": 21.97,
+      "without_cache_seconds": 393.31,
+      "speedup": 17.9,
+      "identical_output": true,
+      "generated_tokens": 24
+    },
+    "attention": {
+      "flash_attention_2": {
+        "requested": "flash_attention_2",
+        "installed": false,
+        "reason": "flash-attn not importable: ModuleNotFoundError"
+      },
+      "sdpa": {
+        "requested": "sdpa",
+        "usable": true
+      }
+    },
+    "vllm": {
+      "requested": "vLLM",
+      "installed": false,
+      "usable": false,
+      "reason": "vllm not importable: ModuleNotFoundError"
+    }
+  },
+  "skipped": [
+    {
+      "what": "Flash Attention",
+      "reason": "flash-attn not importable: ModuleNotFoundError",
+      "measured_instead": "sdpa (torch scaled_dot_product_attention)"
+    },
+    {
+      "what": "vLLM",
+      "reason": "vllm not importable: ModuleNotFoundError"
+    }
+  ],
+  "notes": [
+    "Prefill time is used as the TTFT proxy: it is the forward pass that must complete before the first token can be emitted.",
+    "Quantisation (FP16/INT8/INT4) is measured separately in results/speed_*.json (week 6) and is not re-run here.",
+    "Flash Attention and vLLM are CUDA-only: their numbers must be produced on a GPU host with notebooks/week8_inference_optim_gpu.ipynb."
+  ]
+}

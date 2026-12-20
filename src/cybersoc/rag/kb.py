@@ -23,6 +23,7 @@ from typing import Any
 
 from cybersoc.config import PROJECT_ROOT, Settings, get_settings
 from cybersoc.rag.chunking import Chunk, chunks_from_records
+from cybersoc.rag.integrity import record_download
 from cybersoc.rag.sources.attack import normalize_attack
 from cybersoc.rag.sources.cti import normalize_cti
 from cybersoc.rag.sources.cwe import normalize_cwe
@@ -159,7 +160,18 @@ def collect(
         else:
             destination = raw_dir / name / spec.filename
             payload = download(spec.url, destination, force=force)
-            downloads[name] = {"url": spec.url, "bytes": payload.stat().st_size}
+            fingerprint = record_download(
+                raw_dir,
+                source=name,
+                filename=spec.filename,
+                url=spec.url,
+                path=payload,
+            )
+            downloads[name] = {
+                "url": spec.url,
+                "bytes": payload.stat().st_size,
+                "sha256": fingerprint.sha256,
+            }
 
         documents = spec.normalizer(payload)
         if limit is not None:

@@ -12,6 +12,7 @@ Exemples (sur Colab, GPU T4) :
   python bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision int8 --tag qwen2.5-3b_int8
   python bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision nf4  --tag qwen2.5-3b_nf4
   python bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision nf4 --adapter <dossier_adapter> --tag qwen2.5-3b_qlora_3ep_nf4
+  python bench_speed.py --model Qwen/Qwen2.5-3B-Instruct --precision fp16 --attn eager --tag qwen2.5-3b_fp16_eager   (attention standard)
   python bench_speed.py --mock --precision fp16 --tag mock                (test sans GPU)
 
 Ecrit results/speed_<tag>.json (utiliser le meme tag que pour evaluate.py).
@@ -31,10 +32,10 @@ HERE = Path(__file__).resolve().parent
 class Bench:
     """Modele reel : prompt fixe, generation chronometree."""
 
-    def __init__(self, model_id, precision, adapter):
+    def __init__(self, model_id, precision, adapter, attn=None):
         from evaluate import HFModel
         self.m = HFModel(model_id, adapter, merge=(precision == "fp16"),
-                         load_4bit=(precision == "nf4"), load_8bit=(precision == "int8"))
+                         load_4bit=(precision == "nf4"), load_8bit=(precision == "int8"), attn=attn)
         self.torch = self.m.torch
         self.gpu, self.load_time_s, self.vram_after_load_gb = self.m.gpu, self.m.load_time_s, self.m.vram_after_load_gb
 
@@ -99,6 +100,7 @@ def main():
     ap.add_argument("--model", default="Qwen/Qwen2.5-3B-Instruct")
     ap.add_argument("--precision", choices=["fp16", "int8", "nf4"], required=True)
     ap.add_argument("--adapter", help="adaptateur LoRA (modele fine-tune ; utiliser nf4)")
+    ap.add_argument("--attn", choices=["sdpa", "eager"], help="implementation de l'attention (defaut : celle de transformers, sdpa)")
     ap.add_argument("--tag", required=True)
     ap.add_argument("--new-tokens", type=int, default=96, help="tokens generes par mesure")
     ap.add_argument("--repeats", type=int, default=3, help="nombre de mesures par mode")
@@ -109,7 +111,7 @@ def main():
     args = ap.parse_args()
 
     alerts = [r["alert"] for r in load_alerts(args.data_dir / "alerts_cyber.jsonl")]
-    bench = MockBench() if args.mock else Bench(args.model, args.precision, args.adapter)
+    bench = MockBench() if args.mock else Bench(args.model, args.precision, args.adapter, args.attn)
     n_new = args.new_tokens
     prompt_tokens = bench.prompt_len(alerts[0])
 
@@ -145,7 +147,7 @@ def main():
 
     gain = modes["kv_cache"]["tokens_per_s"] / modes["no_kv_cache"]["tokens_per_s"]
     result = {"tag": args.tag, "model": "mock" if args.mock else args.model, "precision": args.precision,
-              "adapter": args.adapter, "gpu": bench.gpu, "date": datetime.now().isoformat(timespec="seconds"),
+              "adapter": args.adapter, "attn": args.attn or "defaut (sdpa)", "gpu": bench.gpu, "date": datetime.now().isoformat(timespec="seconds"),
               "load_time_s": bench.load_time_s, "vram_after_load_gb": bench.vram_after_load_gb,
               "prompt_tokens": prompt_tokens, "new_tokens": n_new, "repeats": args.repeats,
               "modes": modes, "kv_cache_speedup": round(gain, 2), "kv_cache_equal_outputs": equal}

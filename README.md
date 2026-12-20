@@ -37,11 +37,13 @@ python -m venv .venv
 pip install -r requirements.txt -r requirements-dev.txt
 pip install -e .
 python scripts/check_env.py           # aller-retour embedder → Chroma → requête
-pytest -q                             # 167 tests
+pytest -q                             # 305 tests
+python scripts/serve_api.py           # http://127.0.0.1:8000/docs
 ```
 
 Python ≥ 3.11. Aucun service à lancer : Chroma est embarqué, le tracking MLflow
-utilise SQLite.
+utilise SQLite. L'API expose le workflow (démarrage, décision, recherche) et
+démarre sans GPU ; détail dans `docs/api_service.md`.
 
 ## RAG — décisions et résultats
 
@@ -150,7 +152,14 @@ flux dans `docs/agents_workflow.md`. Les démonstrations tournent sans GPU :
 ```bash
 python scripts/agents_triage_demo.py
 python scripts/agents_investigation_demo.py
+python scripts/agents_workflow_demo.py
+python scripts/alert_rag_demo.py     # workflow complet sur le corpus réel
 ```
+
+Le workflow attend un `retriever`. `cybersoc.integration` en fournit deux
+derrière le même contrat `retrieve(question, top_k)` : `VectorKnowledgeBase`
+(production) et `LexicalKnowledgeBase` (BM25 hors ligne sur les 7 148 passages).
+Détail : `docs/integration_rag_agents.md`.
 
 ## Knowledge Graph
 

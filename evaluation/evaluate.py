@@ -195,7 +195,7 @@ def unsupported_entities(explanation, alert_text):
 class HFModel:
     """Modele Hugging Face charge en FP16 sur le GPU."""
 
-    def __init__(self, model_id, adapter=None, merge=True, load_4bit=False, load_8bit=False, use_cache=True):
+    def __init__(self, model_id, adapter=None, merge=True, load_4bit=False, load_8bit=False, use_cache=True, attn=None):
         import torch
         from huggingface_hub import snapshot_download
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -208,6 +208,8 @@ class HFModel:
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
         kwargs = {}
+        if attn:  # implementation de l'attention : sdpa (defaut) ou eager
+            kwargs["attn_implementation"] = attn
         if load_4bit:  # meme configuration que l'entrainement QLoRA
             from transformers import BitsAndBytesConfig
             kwargs["quantization_config"] = BitsAndBytesConfig(
