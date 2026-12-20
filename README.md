@@ -161,12 +161,93 @@ derrière le même contrat `retrieve(question, top_k)` : `VectorKnowledgeBase`
 (production) et `LexicalKnowledgeBase` (BM25 hors ligne sur les 7 148 passages).
 Détail : `docs/integration_rag_agents.md`.
 
-## Knowledge Graph
+## Knowledge Graph et dashboard (Karima)
 
-Neo4j (Community) : techniques, tactiques, logiciels, groupes, faiblesses CWE et
-vulnérabilités CVE reliées entre elles — 67 339 relations chargées. Schéma :
-`docs/kg_schema.md` ; import : `kg/create_constraints.py` puis `kg/import_attack.py`.
+### 1. Knowledge Graph (Neo4j)
 
+Le KG relie les alertes Wazuh aux connaissances de cybersécurité (MITRE ATT&CK, CVE, CWE)
+pour donner du contexte à l'assistant (Graph-RAG).
+
+**Sources**
+
+| Source | Contenu |
+|---|---|
+| MITRE ATT&CK (STIX) | 15 tactiques, 706 techniques, 747 malwares, 178 groupes d'intrusion |
+| NVD (CVE/CWE) | 46 794 CVE, 975 CWE, 47 067 relations CAUSED_BY |
+| Alertes Wazuh | 100 alertes, 1 hôte, 2 IP, 13 utilisateurs |
+
+Le schéma complet (nœuds, relations, propriétés) est dans [`docs/kg_schema.md`](docs/kg_schema.md).
+
+**Installation**
+
+1. Installer Neo4j (Desktop ou Docker) et démarrer une base.
+2. Créer un fichier `.env` à la racine (jamais commité) :
+
+```
+NEO4J_URI=bolt://127.0.0.1:7687
+NEO4J_USER=neo4j
+NEO4J_PASSWORD=<votre mot de passe>
+```
+
+3. Construire le graphe :
+
+```
+pip install -r requirements.txt
+python kg/create_constraints.py
+python kg/import_attack.py
+python kg/import_cve_cwe.py
+python kg/import_alerts.py
+python kg/check_graph.py
+```
+
+**Client en lecture seule** (`src/cybersoc/kg/`)
+
+- Toutes les requêtes sont paramétrées et exécutées en lecture seule (`execute_read`).
+- **Le LLM ne génère jamais de Cypher** : le modèle appelle des fonctions fixes
+  (`get_context_for_alert`, etc.), ce qui supprime le risque d'injection Cypher via le modèle.
+- `format_context` produit des références `[K1]`, `[K2]`… utilisables comme preuves dans les réponses.
+
+**Évaluation** : `python kg/eval_graph.py`
+
+- 42 questions construites à partir de MITRE ATT&CK : **42/42 correctes**, latence médiane **27 ms**.
+- Ce test mesure la **qualité de la récupération dans le graphe**, pas celle du LLM.
+
+### 2. Dashboard (React + TypeScript + Vite)
+
+Fonctionnalités : liste des incidents, fenêtre de détail, graphe du Knowledge Graph
+(zoom, légende), onglet **Explain with AI**, approbation ou rejet d'une action avec
+confirmation, écran **Audit** des décisions.
+
+![Incidents](docs/img/incidents.png)
+![Graphe](docs/img/graph.png)
+![Analyse IA](docs/img/ai.png)
+![Audit](docs/img/audit.png)
+
+**Lancement**
+
+```
+cd frontend
+npm install
+npm run dev
+npm run typecheck && npm test
+```
+
+Le dashboard est disponible sur http://localhost:5173. Il appelle l'API workflow
+(port 8001) via le proxy Vite `/soc`.
+Prérequis : `python scripts/collect_kb.py` puis `python scripts/serve_api.py --port 8001`.
+La route du graphe (`graph_route.py`) est servie par l'API de Sakina (port 8000).
+
+**Authentification de l'approbateur** : selon le mode de l'API (`/health` → `approver_source`),
+le dashboard envoie le nom de l'approbateur (modes open/token) ou le laisse déduire du
+compte connecté (mode users).
+
+### 3. Limites connues
+
+- L'approbation exécute les actions en **bac à sable** (aucune action réelle sur le système).
+- Le classificateur de démonstration (mots-clés) produit encore des faux négatifs sur
+  certaines alertes ; le modèle retenu pour la version finale est Qwen2.5-3B.
+- La relation `HAS_VULNERABILITY` (machine → CVE) n'est pas encore alimentée.
+- L'évaluation du KG mesure la récupération, pas la qualité des réponses du LLM.
 ## Détection et données
 
 Wazuh (manager 192.168.56.10 + agent Ubuntu) avec 5 scénarios documentés :
