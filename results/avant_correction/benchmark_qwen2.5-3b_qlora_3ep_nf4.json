@@ -1,0 +1,172 @@
+{
+  "tag": "qwen2.5-3b_qlora_3ep_nf4",
+  "precision": "4 bits NF4 + adaptateur non fusionné (configuration d'entraînement)",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "adapter": "/content/drive/MyDrive/cybersoc/adapters/qwen2.5-3b_qlora/adapter",
+  "date": "2026-11-30T00:47:59",
+  "prompt_version": "v2-explanation",
+  "gpu": "Tesla T4",
+  "load_time_s": 22.0,
+  "vram_after_load_gb": 2.03,
+  "peak_vram_gb": 2.11,
+  "mcq": {
+    "n": 30,
+    "accuracy": 0.767,
+    "accuracy_ci95": [
+      0.591,
+      0.882
+    ],
+    "unparsed": 0,
+    "latency": {
+      "mean_s": 0.302,
+      "median_s": 0.291,
+      "p95_s": 0.395,
+      "mean_tokens_per_s": 6.7
+    }
+  },
+  "alerts": {
+    "alerts_cyber": {
+      "n": 40,
+      "category_accuracy": 1.0,
+      "category_accuracy_ci95": [
+        0.912,
+        1.0
+      ],
+      "category_macro_f1": 1.0,
+      "per_class": {
+        "brute_force": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "port_scan": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "sql_injection": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "phishing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "ransomware": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "data_exfiltration": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "privilege_escalation": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "benign": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      },
+      "severity_accuracy": 0.825,
+      "mitre_accuracy": 1.0,
+      "invalid_format_rate": 0.0,
+      "invalid_mitre_rate": 0.0,
+      "unsupported_entity_rate": 0.0,
+      "hallucination_rate": 0.0,
+      "latency": {
+        "mean_s": 8.017,
+        "median_s": 8.13,
+        "p95_s": 9.798,
+        "mean_tokens_per_s": 7.3
+      }
+    },
+    "alerts_soc_logs": {
+      "n": 40,
+      "category_accuracy": 0.95,
+      "category_accuracy_ci95": [
+        0.835,
+        0.986
+      ],
+      "category_macro_f1": 0.946,
+      "per_class": {
+        "brute_force": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "port_scan": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "sql_injection": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "phishing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "ransomware": {
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "support": 5
+        },
+        "data_exfiltration": {
+          "precision": 0.833,
+          "recall": 1.0,
+          "f1": 0.909,
+          "support": 5
+        },
+        "privilege_escalation": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "benign": {
+          "precision": 0.833,
+          "recall": 1.0,
+          "f1": 0.909,
+          "support": 5
+        }
+      },
+      "severity_accuracy": 0.225,
+      "mitre_accuracy": 0.85,
+      "invalid_format_rate": 0.0,
+      "invalid_mitre_rate": 0.0,
+      "unsupported_entity_rate": 0.0,
+      "hallucination_rate": 0.0,
+      "latency": {
+        "mean_s": 7.008,
+        "median_s": 6.904,
+        "p95_s": 7.948,
+        "mean_tokens_per_s": 7.4
+      }
+    }
+  },
+  "throughput": {}
+}

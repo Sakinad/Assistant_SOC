@@ -29,6 +29,8 @@ from cybersoc.llmops.prompts import Prompt, load_prompt
 from cybersoc.llmops.tracing import Tracer
 from cybersoc.rag.embeddings import Embedder
 from cybersoc.rag.vectorstore import RetrievedChunk, VectorStore
+from cybersoc.security.audit import AuditLog
+from cybersoc.security.injection import InjectionGuard
 
 #: Versioned system prompt (week 7). The text lives in ``prompts/rag_answer_v1.md``
 #: so that a change is a reviewed diff; the version and its SHA-256 travel with
@@ -75,6 +77,8 @@ class RagAnswer:
     model: str = ""
     prompt_version: str = ""
     attributed: bool = False
+    #: why the pipeline refused before generating ("" when it did not)
+    blocked_by: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
@@ -220,12 +224,16 @@ class VectorRAG:
         max_context_chars: int = 6000,
         prompt: Prompt | None = None,
         tracer: Tracer | None = None,
+        guard: InjectionGuard | None = None,
+        audit: AuditLog | None = None,
     ) -> None:
         self._store = store
         self._llm = llm
         self._embedder = embedder
         self._prompt = prompt or DEFAULT_PROMPT
         self._tracer = tracer or Tracer(enabled=False)
+        self._guard = guard
+        self._audit = audit
         self.attribute = attribute
         self.attribute_threshold = attribute_threshold
         self.top_k = top_k
@@ -322,6 +330,12 @@ class VectorRAG:
         max_new_tokens: int = DEFAULT_MAX_TOKENS,
     ) -> RagAnswer:
         started = time.perf_counter()
+
+        if self._guard is not None:
+            verdict = self._guard.scan(question)
+            if verdict.blocked:
+                return self._refuse(question, started, "prompt_injection", verdict.rules)
+
         with self._tracer.span(
             "rag.retrieve", question=question, top_k=top_k or self.top_k
         ) as span:
@@ -330,6 +344,31 @@ class VectorRAG:
         return self.answer_from_sources(
             question, sources, max_new_tokens=max_new_tokens, started=started
         )
+
+    def _refuse(
+        self,
+        question: str,
+        started: float,
+        reason: str,
+        rules: tuple[str, ...] = (),
+    ) -> RagAnswer:
+        """Refuse before generation, and keep the reason in the audit trail."""
+        answer = RagAnswer(
+            question=question,
+            answer=REFUSAL_FR,
+            status="refused",
+            retrieved=0,
+            latency_ms=round((time.perf_counter() - started) * 1000, 1),
+            model=self._llm.name,
+            prompt_version=self._prompt.label,
+            blocked_by=reason,
+        )
+        self._audit_answer(answer, rules)
+        return answer
+
+    def _audit_answer(self, answer: RagAnswer, rules: tuple[str, ...] = ()) -> None:
+        if self._audit is not None:
+            self._audit.log_answer(answer, guard_rules=rules)
 
     def answer_from_sources(
         self,
@@ -347,16 +386,19 @@ class VectorRAG:
         """
         started = time.perf_counter() if started is None else started
 
+        # Direct injection, then indirect injection carried by the passages.
+        guard_rules: tuple[str, ...] = ()
+        if self._guard is not None:
+            verdict = self._guard.scan(question)
+            if verdict.blocked:
+                return self._refuse(question, started, "prompt_injection", verdict.rules)
+            sources, rejected = self._guard.scan_sources(sources)
+            if rejected:
+                guard_rules = tuple(sorted({rule for _, v in rejected for rule in v.rules}))
+
         if not sources:
-            return RagAnswer(
-                question=question,
-                answer=REFUSAL_FR,
-                status="refused",
-                retrieved=0,
-                latency_ms=round((time.perf_counter() - started) * 1000, 1),
-                model=self._llm.name,
-                prompt_version=self._prompt.label,
-            )
+            reason = "poisoned_context" if guard_rules else ""
+            return self._refuse(question, started, reason, guard_rules)
 
         with self._tracer.span(
             "rag.prompt", prompt=self._prompt.label, sources=len(sources)
@@ -384,11 +426,11 @@ class VectorRAG:
         with self._tracer.span("rag.validate", citations=len(cited), invalid=len(invalid)) as span:
             span["status"] = "answered" if answered else "refused"
 
-        return RagAnswer(
+        answer = RagAnswer(
             question=question,
             answer=text,
             status="answered" if answered else "refused",
-            sources=sources,
+            sources=list(sources),
             cited=[number for number in cited if number in valid_range],
             invalid_citations=invalid,
             retrieved=len(sources),
@@ -397,3 +439,5 @@ class VectorRAG:
             prompt_version=self._prompt.label,
             attributed=attributed,
         )
+        self._audit_answer(answer, guard_rules)
+        return answer

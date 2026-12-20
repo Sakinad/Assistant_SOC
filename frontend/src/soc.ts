@@ -61,9 +61,21 @@ export function getOrStartRun(alert: Incident): Promise<AlertRun> {
   return p;
 }
 
+// Mode de l'API : en modes open/token, « approver » est obligatoire ; en mode users, il est interdit (403).
+let approverFromBody = true;
+
+export async function loadAuthMode(): Promise<void> {
+  try {
+    const h = await (await call("/health")).json();
+    if (typeof h?.approver_source === "string") approverFromBody = h.approver_source === "request_body";
+  } catch { /* garde le mode hérité */ }
+}
+
 export async function decide(threadId: string, decision: Decision, approver: string, comment: string) {
   return toRun(await post(`/alerts/${encodeURIComponent(threadId)}/decision`, {
-    decision, approver, ...(comment ? { comment } : {}),
+    decision,
+    ...(approverFromBody ? { approver } : {}),
+    ...(comment ? { comment } : {}),
   }));
 }
 

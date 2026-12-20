@@ -16,8 +16,9 @@ const RUN: AlertRun = {
 const DONE: AlertRun = { ...RUN, status: "completed", approval: "approved", execution_result: { executed: true } };
 
 type Handler = (url: string, init?: RequestInit) => { status: number; body: unknown };
-function mock(handler: Handler) {
-  const calls: { url: string; init?: RequestInit }[] = [];
+type Call = { url: string; init?: RequestInit };
+function mock(handler: Handler): Call[] {
+  const calls: Call[] = [];
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
     calls.push({ url, init });
     const r = handler(url, init);
@@ -32,10 +33,11 @@ test("démarre l'analyse, affiche le mode honnête, puis approuve après confirm
   const user = userEvent.setup();
   const statuses: unknown[] = [];
   const calls = mock((url, init) => {
+    if (url === "/soc/health") return { status: 200, body: { approver_source: "request_body" } };
     if (url === "/soc/alerts/lab-1" && !init) return { status: 404, body: { detail: "unknown thread_id" } };
     if (url === "/soc/alerts") return { status: 200, body: RUN };
     return { status: 200, body: DONE };
-  });
+});
   render(<AiPanel alert={ALERT} onStatus={(s) => statuses.push(s)} />);
   expect(await screen.findByText(/Demo stub/)).toBeInTheDocument();
   expect(screen.getByText("Matched the keyword. · Sources : [1] T1110")).toBeInTheDocument();

@@ -134,9 +134,9 @@ def run_kg(alert: Alert, client: GraphClient, *, max_techniques: int = 2) -> KGO
         ))
         return rows
 
-    def add(ref: str, title: str, text: str) -> None:
+    def add(ref: str, title: str, text: str, facts: dict[str, Any]) -> None:
         evidence.append(Evidence(origin="graph", ref=_text(ref, 60), title=_text(title, 120),
-                                 text=text[:500], source_type="kg"))
+                                 text=text[:500], source_type="kg", facts=facts))
 
     by_alert = {"alert_id": alert.alert_id}
 
@@ -145,7 +145,9 @@ def run_kg(alert: Alert, client: GraphClient, *, max_techniques: int = 2) -> KGO
     for row in techniques:
         tactics = ", ".join(_text(t, 40) for t in (row.get("tactics") or [])) or "unknown"
         add(str(row.get("attack_id")), _text(row.get("name")),
-            f"Alert is mapped to {_text(row.get('attack_id'))} ({_text(row.get('name'))}); tactic(s): {tactics}.")
+            f"Alert is mapped to {_text(row.get('attack_id'))} ({_text(row.get('name'))}); tactic(s): {tactics}.",
+            {"kind": "technique", "attack_id": _text(row.get("attack_id"), 20),
+             "tactics": [_text(t, 40) for t in (row.get("tactics") or [])]})
 
     # 2. groups known to use those techniques (id taken from the graph, not from Wazuh)
     for row in techniques[:max_techniques]:
@@ -153,23 +155,32 @@ def run_kg(alert: Alert, client: GraphClient, *, max_techniques: int = 2) -> KGO
         groups = query("groups_using_technique", {"attack_id": attack_id}) or []
         if groups:
             names = ", ".join(_text(g.get("name"), 60) for g in groups)
-            add(attack_id, f"Groups using {_text(attack_id)}", f"Groups known to use {_text(attack_id)}: {names}.")
+            add(attack_id, f"Groups using {_text(attack_id)}", f"Groups known to use {_text(attack_id)}: {names}.",
+                {"kind": "groups", "attack_id": _text(attack_id, 20), "count": len(groups)})
 
     # 3. other alerts from the same source IP
     related = query("related_alerts_by_ip", by_alert) or []
     if related:
         ip = _text(related[0].get("ip"))
-        rules = ", ".join(f"rule {_text(r, 20)} x{n}" for r, n in
-                          Counter(str(x.get("rule_id")) for x in related).most_common(5))
-        add(ip, f"Alerts from {ip}", f"{len(related)} other alert(s) share the source IP {ip}: {rules}.")
+        counts = Counter(_text(x.get("rule_id"), 20) for x in related)
+        rules = ", ".join(f"rule {r} x{n}" for r, n in counts.most_common(5))
+        add(ip, f"Alerts from {ip}", f"{len(related)} other alert(s) share the source IP {ip}: {rules}.",
+            {"kind": "same_source_alerts", "count": len(related), "rule_counts": dict(counts)})
 
     # 4. known vulnerabilities of the targeted host
     vulns = query("host_vulnerabilities", by_alert) or []
     if vulns:
         host = _text(vulns[0].get("hostname"))
         listing = ", ".join(f"{_text(v.get('cve_id'), 30)} (CVSS {_text(v.get('cvss'), 8)})" for v in vulns)
+        scores = []
+        for v in vulns:
+            try:
+                scores.append(float(v.get("cvss")))
+            except (TypeError, ValueError):
+                pass
         add(host, f"Vulnerabilities of {host}", f"Host {host} has {len(vulns)} known vulnerabilit"
-                                                 f"{'y' if len(vulns) == 1 else 'ies'}: {listing}.")
+                                                 f"{'y' if len(vulns) == 1 else 'ies'}: {listing}.",
+            {"kind": "vulnerabilities", "count": len(vulns), "max_cvss": max(scores) if scores else None})
 
     audit.append(AgentOutput(
         agent_name="kg",

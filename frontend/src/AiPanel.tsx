@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { currentUser, errorMessage } from "./api";
-import { decide, getOrStartRun } from "./soc";
+import { decide, getOrStartRun, loadAuthMode } from "./soc";
 import type { AlertRun, Decision, Incident, RunStatus } from "./types";
 
 export const STATUS: Record<RunStatus, string> = {
@@ -43,7 +43,8 @@ export default function AiPanel({ alert, onStatus, approveRequest = 0 }: AiPanel
     setBusy(true);
     setError("");
     try {
-      const done = await decide(run.thread_id, pending, currentUser().slice(0, 64) || "analyste", comment);
+      await loadAuthMode();
+      const done = await decide(run.thread_id, pending, currentUser().slice(0, 64) || "analyst", comment);
       setRun(done);
       onStatus(done.status);
       setPending(null);

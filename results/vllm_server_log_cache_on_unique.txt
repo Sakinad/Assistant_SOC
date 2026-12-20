@@ -1,0 +1,19 @@
+(APIServer pid=7496) INFO 12-10 23:55:37 [startup.py:38]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.35.0
+(EngineCore pid=7677) INFO 12-10 23:56:11 [core.py:156] Initializing a V1 LLM engine (v0.35.0) with config: model='/content/merged_lora16', speculative_config=None, tokenizer='/content/merged_lora16', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remot
+(EngineCore pid=7677) INFO 12-10 23:56:12 [parallel_state.py:1981] world_size=1 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_197d6ce8c6bc4d8e8c79628e78c7eede backend=nccl
+(EngineCore pid=7677) INFO 12-10 23:56:14 [base.py:189] Using Transformers modeling backend.
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415] Backends selected for TransformersForCausalLM (/content/merged_lora16):
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:415]   layer     | count | backend                 | modules
+(EngineCore pid=7677) INFO 12-10 23:56:41 [model_runner.py:461] Model loading took 5.78 GiB memory and 28.028279 seconds
+(EngineCore pid=7677) INFO 12-10 23:56:41 [utils.py:428] Using LBNHC KV cache layout.
+(EngineCore pid=7677) INFO 12-10 23:57:02 [backends.py:1065] [backbone] Using cache directory: /root/.cache/vllm/torch_compile_cache/5651b0beb0/rank_0_0/backbone for vLLM's torch.compile
+(EngineCore pid=7677) INFO 12-10 23:57:02 [backends.py:1122] [backbone] Dynamo bytecode transform time: 21.21 s
+(EngineCore pid=7677) INFO 12-10 23:57:12 [backends.py:378] [backbone] Compiling a graph for compile range (1, 2048) takes 8.86 s
+(EngineCore pid=7677) INFO 12-10 23:57:24 [gpu_worker.py:866] Available KV cache memory: 5.76 GiB
+(EngineCore pid=7677) INFO 12-10 23:57:56 [gpu_worker.py:1237] Free memory on device (14.41/14.56 GiB) on startup. Desired GPU memory utilization is (0.85, 12.38 GiB). Actual usage is 6.05 GiB for consumed memory (weights + non-torch), 0.57 GiB for peak activation, and 0.48 GiB for CUDAGraph memory.
+(EngineCore pid=7677) WARNING 12-10 23:57:58 [extensible_kv_cache.py:679] gpu_memory_utilization=0.85 caps this instance at 12.38 GiB, keeping 1.04 GiB of free device memory out of the KV cache. The extensible KV cache is sized from the memory measured after warmup and CUDA graph capture, so vLLM's 
+(EngineCore pid=7677) INFO 12-10 23:57:58 [extensible_kv_cache.py:710] Memory after warmup: 7.79 GiB free, 0.07 GiB committed to the KV cache, 0.57 GiB kept for transient activations (0.57 GiB allocated at peak, 0.46 GiB of torch reservation growth); 2368 KV cache blocks (5.2 GiB) fit within the req
+(EngineCore pid=7677) INFO 12-10 23:57:58 [kv_cache_utils.py:1218] GPU KV cache size: 151,552 tokens, Maximum concurrency for 2,048 tokens per request: 74.00x
+(EngineCore pid=7677) INFO 12-10 23:57:58 [extensible_kv_cache.py:546] Extended KV cache to 2368 blocks (5.20 GiB).
+(EngineCore pid=7677) INFO 12-10 23:57:58 [core.py:445] init engine (profile, create kv cache, warmup model) took 77.38 s (compilation: 31.80 s)
+(APIServer pid=7496) INFO 12-10 23:58:01 [launcher.py:199] Route: /version, Methods: GET
