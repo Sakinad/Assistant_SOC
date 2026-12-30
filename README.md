@@ -216,10 +216,10 @@ Fonctionnalités : liste des incidents, fenêtre de détail, graphe du Knowledge
 (zoom, légende), onglet **Explain with AI**, approbation ou rejet d'une action avec
 confirmation, écran **Audit** des décisions.
 
-![Incidents](docs/img/incidents.png)
-![Graphe](docs/img/graph.png)
-![Analyse IA](docs/img/ai.png)
-![Audit](docs/img/audit.png)
+![Incidents](docs/img/Incidents.png)
+![Graphe](docs/img/Graph.png)
+![Analyse IA](docs/img/AI.png)
+![Audit](docs/img/Audit.png)
 
 **Lancement**
 
