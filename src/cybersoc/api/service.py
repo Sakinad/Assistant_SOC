@@ -35,6 +35,9 @@ class SOCService:
     #: "model" when a real SLM answers. The UI must show it as-is.
     mode: str = "stub"
     _alerts: dict[str, str] = field(default_factory=dict)
+    #: modules that fell back to a mock, shown by /health so nobody mistakes a stub for the real thing
+    warnings: list[str] = field(default_factory=list)
+    components: dict[str, Any] = field(default_factory=dict)
 
     # -- alerts ------------------------------------------------------------
     def start(self, alert: dict[str, Any]) -> dict[str, Any]:
@@ -67,6 +70,16 @@ class SOCService:
             "comment": decision.get("comment"),
         }
         return self._present(self.workflow.resume(thread_id, payload))
+
+    def undo(self, thread_id: str, actor: str, reason: str = "") -> dict[str, Any] | None:
+        """Revert the executed action. ``None`` for an unknown thread; ``ValueError`` /
+        ``PermissionError`` come from the workflow (nothing to undo, not reversible, not allowed)."""
+        if thread_id not in self._alerts:
+            return None
+        record = self.workflow.undo(thread_id, actor, reason)
+        payload = self._present(self.workflow.status(thread_id))
+        payload["undo_record_id"] = getattr(record, "record_id", None)
+        return payload
 
     # -- knowledge ---------------------------------------------------------
     def search(self, query: str, top_k: int = 5) -> list[dict[str, Any]]:
@@ -153,6 +166,8 @@ class SOCService:
             "model": self.model,
             "mode": self.mode,
             "alerts_tracked": len(self._alerts),
+            "components": self.components,
+            "warnings": self.warnings,
             "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         }
 
@@ -168,7 +183,6 @@ def build_default_service(
     embedding model and the Chroma index, and falls back with an explicit
     backend label rather than failing to start.
     """
-    from cybersoc.agents.workflow import build_mock_workflow
     from cybersoc.integration.knowledge import LexicalKnowledgeBase
 
     path = (
@@ -203,8 +217,15 @@ def build_default_service(
         except Exception:  # missing model, missing index: keep the offline path
             backend = "bm25"
 
+    from cybersoc.agents.factory import build_soc_workflow
+
+    assembly = build_soc_workflow(retriever=retriever)
     return SOCService(
-        workflow=build_mock_workflow(retriever=retriever),
+        workflow=assembly.workflow,
         retriever=retriever,
         knowledge_backend=backend,
+        model=assembly.info["model"],
+        mode=assembly.info["mode"],
+        warnings=assembly.warnings,
+        components=assembly.info,
     )

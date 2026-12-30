@@ -1,0 +1,21 @@
+# Dépendances du dossier evaluation/ (benchmark, fine-tuning, optimisation, serving des SLM).
+# Les calculs sur modèles demandent un GPU : ils se lancent sur Google Colab (GPU T4), pas sur un PC sans GPU.
+# Versions utilisées en décembre 2026 : transformers 5.25, torch 2.14, vllm 0.35, numpy 2.4, aiohttp 3.14.
+
+# --- Évaluation, fine-tuning, fusion de l'adaptateur (sur Colab : déjà installés en partie)
+transformers>=4.56
+accelerate
+peft
+huggingface_hub
+bitsandbytes        # quantification INT8/INT4 et QLoRA (Linux avec GPU NVIDIA uniquement)
+
+# --- Mesures vLLM (client)
+aiohttp
+requests
+
+# --- Figures et tableaux (fonctionne sans GPU, sur n'importe quel PC)
+matplotlib
+
+# --- À installer à part, dans un environnement GPU (installation longue) :
+#     pip install vllm
+# --- torch : déjà présent sur Google Colab ; sur un PC, voir https://pytorch.org/get-started/locally/
