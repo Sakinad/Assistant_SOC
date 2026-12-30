@@ -217,7 +217,7 @@ Fonctionnalités : liste des incidents, fenêtre de détail, graphe du Knowledge
 confirmation, écran **Audit** des décisions.
 
 ![Incidents](docs/img/Incidents.png)
-![Graphe](docs/img/Graph.png)
+![Graphe](docs/img/Graph(1).png)
 ![Analyse IA](docs/img/AI.png)
 ![Audit](docs/img/Audit.png)
 
