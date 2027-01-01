@@ -1,4 +1,4 @@
-## Agents et réponse (Chayma)
+## Agents et réponse
 
 Un workflow LangGraph transforme une alerte Wazuh en une action **proposée**, validée par un humain et
 exécutée dans un bac à sable. Il remplit les six rôles du cahier des charges : Triage, Investigation, RAG,

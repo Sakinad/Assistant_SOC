@@ -1,4 +1,4 @@
-# Semaine 8 — complements (Maroua)
+# Semaine 8 — Compléments
 
 Ce document comble quatre ecarts identifies entre le cahier des charges
 (*Intelligent Cybersecurity SOC Master 2026*) et l'etat de `main` :
@@ -11,7 +11,7 @@ Ce document comble quatre ecarts identifies entre le cahier des charges
 | Optimisation d'inference incomplete | §2.4 — 4/8-bit, **KV cache**, **Flash Attention**, **batching**, **prefix caching**, **vLLM** | quantification + KV cache mesures | batching et prefix caching mesures ; Flash Attention et vLLM outilles, mesures GPU a produire |
 
 Aucun fichier d'un autre membre n'est modifie : les 10 fichiers ajoutes sont listes en fin de
-document. `src/cybersoc/agents/workflow.py` (Chayma) n'est pas touche : le point d'insertion du
+document. `src/cybersoc/agents/workflow.py` n'est pas touche : le point d'insertion du
 nouvel agent y est documente, pas applique.
 
 ---
@@ -44,7 +44,7 @@ duree: 2.75s | evidence: 2 | failed: 0
                              12 tool(s) in ATT&CK (e.g. APT-C-36, APT19, APT28).
 ```
 
-Insertion dans le graphe (a valider en reunion avec Chayma avant modification de `workflow.py`) :
+Insertion dans le graphe (a valider en reunion avec l'équipe agents avant modification de `workflow.py`) :
 
 ```python
 from cybersoc.agents.threat_intel import LocalThreatIntelClient, make_threat_intel_node

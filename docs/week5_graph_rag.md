@@ -1,10 +1,10 @@
-# Semaine 5 — Graph-RAG : le Knowledge Graph au service du RAG (Maroua)
+# Semaine 5 — Graph-RAG : le Knowledge Graph au service du RAG
 
 > Fichiers ajoutés : `src/cybersoc/rag/graph.py`, `src/cybersoc/rag/probes.py`,
 > `scripts/graph_demo.py`, `scripts/eval_four_configs.py`,
 > `scripts/export_retrieval_snapshot.py`, `tests/test_graph.py`,
 > `notebooks/week5_four_configs_colab.ipynb`, ce document et les résultats.
-> Le KG lui-même reste le travail de Karima : je consomme son schéma
+> Le KG lui-même reste le travail de l'équipe KG : je consomme son schéma
 > (`docs/kg_schema.md`) sans le modifier.
 
 ## 1. Objectif
@@ -169,7 +169,7 @@ corpus ou le KG change, il faut le régénérer, sinon la mesure porte sur l'anc
 
 - Le graphe n'intervient que sur identifiant explicite. Une question du type
   « la faille du serveur de facturation » ne donne rien côté graphe.
-- Les nœuds `Vulnerability` et `Weakness` dépendent de l'import de Karima
+- Les nœuds `Vulnerability` et `Weakness` dépendent de l'import de l'équipe KG
   (`kg/import_cve_cwe.py`, encore sur sa branche). Sans lui, seules les
   techniques sont résolues.
 - L'extraction est purement lexicale : pas de reconnaissance d'entité nommée,

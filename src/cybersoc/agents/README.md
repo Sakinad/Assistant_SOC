@@ -4,7 +4,7 @@ Workflow multi-agents LangGraph de l'assistant SOC (triage, investigation, répo
 
 - `state.py` : état partagé `SOCState`
 - `schemas.py` : contrats Pydantic (`Alert`, `TriageResult`, `Evidence`, `RiskAssessment`, `ResponseAction`, `AgentOutput`, `ApprovalDecision`)
-- `triage.py` : agent de triage (prompt de Fati, analyse de la sortie, nœud LangGraph, règle de routage)
+- `triage.py` : agent de triage (prompt du modèle fine-tuné, analyse de la sortie, nœud LangGraph, règle de routage)
 - `investigation.py` : agent d'investigation (planificateurs, boucle limitée à 5 tentatives, nœud LangGraph)
 - `rag_agent.py` : agent RAG (interface de `VectorRAG.retrieve()`, filtrage des passages)
 - `kg_agent.py` : agent KG (catalogue de 4 requêtes Cypher en lecture seule)

@@ -1,4 +1,4 @@
-# Semaine 6 : réponse automatisée en bac à sable (Chayma)
+# Semaine 6 — Réponse automatisée en bac à sable
 
 > Fichiers ajoutés : `policy.py`, `sandbox.py`, tests, script de démonstration. Fichiers modifiés : `workflow.py` (exécuteur, aperçu, autorisation, annulation),
 > `response.py` (politique du contexte), `test_agents_workflow.py` (un test), `agents_workflow.md`, `agents_interfaces.md` et le README du dossier `agents/`.
@@ -91,4 +91,4 @@ python scripts/agents_sandbox_demo.py
 
 ## 11. Suite (semaine 7)
 
-Intégration avec les vrais modules (modèle de Fati servi en HTTP, index de Maroua, graphe de Karima, API de Sakina) et expériences : agent unique contre multi-agents, avec et sans RAG.
+Intégration avec les vrais modules (modèle fine-tuné servi en HTTP, index RAG, graphe Neo4j, API backend) et expériences : agent unique contre multi-agents, avec et sans RAG.

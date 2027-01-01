@@ -1,4 +1,4 @@
-# Benchmark, fine-tuning, optimisation et serving des SLM (Fati, semaines 2 à 8)
+# Benchmark, fine-tuning, optimisation et serving des SLM (semaines 2 à 8)
 
 Ce dossier contient les jeux de test cyber, le script de benchmark et le script de comparaison.
 
@@ -31,8 +31,8 @@ Sur Colab, `torch` est déjà installé ; vLLM s'installe à part dans un enviro
 | Fichier | Rôle |
 |---|---|
 | `data/qa_cyber.jsonl` | 30 QCM de culture cyber (MITRE ATT&CK, CVE/CWE, réseau, Windows, sécurité des LLM) |
-| `data/alerts_cyber.jsonl` | 40 alertes SOC rédigées avec l'aide d'un assistant IA, puis relues par Fati : 8 catégories, 5 alertes par catégorie, sévérité, technique(s) MITRE acceptée(s) |
-| `data/alerts_soc_logs.jsonl` | 40 alertes issues de flux réseau et de logs (Sakina), même format |
+| `data/alerts_cyber.jsonl` | 40 alertes SOC rédigées avec l'aide d'un assistant IA, puis relues par l'équipe modèles : 8 catégories, 5 alertes par catégorie, sévérité, technique(s) MITRE acceptée(s) |
+| `data/alerts_soc_logs.jsonl` | 40 alertes issues de flux réseau et de logs (backend), même format |
 | `data/alerts_val.jsonl` | Validation (120 alertes, formulations inédites) au format alertes ; sert à choisir entre plusieurs adaptateurs, jamais au rapport final |
 | `data/mitre_attack_ids.txt` | IDs ATT&CK Enterprise valides (techniques et sous-techniques), extraits de la base officielle MITRE, pour détecter les techniques inventées |
 | `evaluate.py` | Évalue un modèle et écrit `results/benchmark_<tag>.json` et `results/benchmark_<tag>_predictions.jsonl` |
@@ -117,7 +117,7 @@ Sortie : `results/benchmark_comparison_<a>_vs_<b>.md` (tableau avec colonne de d
 
 ## Constats de la semaine 5 (Qwen2.5-3B-Instruct, QLoRA 3 époques)
 
-Chiffres mesurés avec `evaluate.py` sur les jeux de test ; à lire avec les limites ci-dessus (petits jeux, alertes de Sakina faciles, données d'entraînement synthétiques).
+Chiffres mesurés avec `evaluate.py` sur les jeux de test ; à lire avec les limites ci-dessus (petits jeux, alertes du laboratoire faciles, données d'entraînement synthétiques).
 
 **1. Précision du modèle de base et fusion de l'adaptateur.** L'adaptateur a été entraîné sur le modèle de base quantifié en 4 bits (QLoRA). Appliqué au modèle FP16, il se trompe sur le dernier chiffre des identifiants MITRE (par exemple T1486 devient T1487, qui n'existe pas) : 9 techniques inexistantes sur 80 alertes. Fusionné ou non, le résultat est identique. Appliqué au modèle 4 bits, comme à l'entraînement, il n'y a plus aucune technique inexistante et la technique MITRE est correcte à 96 % (mêmes 80 alertes). Observation sur un seul adaptateur et de petits jeux de test, pas une règle générale. Les fichiers `results/benchmark_diag_*` conservent ce diagnostic.
 
@@ -242,7 +242,7 @@ python evaluation/vllm_report.py
 |---|---|---|---|
 | Test (benchmark) | `qa_cyber.jsonl` | 30 QCM | rédigé avec l'aide d'un assistant IA, puis relu |
 | Test (benchmark) | `alerts_cyber.jsonl` | 40 alertes (8 catégories × 5) | rédigé avec l'aide d'un assistant IA, puis relu |
-| Test (benchmark) | `alerts_soc_logs.jsonl` | 40 alertes | fourni par Sakina (flux réseau et journaux) |
+| Test (benchmark) | `alerts_soc_logs.jsonl` | 40 alertes | fourni par l'équipe backend (flux réseau et journaux) |
 | Choix du modèle | `alerts_val.jsonl` | 120 alertes (15 par catégorie, formulations inédites) | généré par script, jamais utilisé pour le rapport final |
 | Entraînement | `data/finetune/train.jsonl` | 1 200 exemples (150 par catégorie) | généré par script (`build_finetune_data.py`, graine 42) à partir de 64 gabarits |
 | Validation de l'entraînement | `data/finetune/val.jsonl` | 120 exemples | 16 gabarits réservés, jamais vus à l'entraînement |
@@ -252,10 +252,10 @@ Les modèles de base (Qwen2.5-3B-Instruct, Phi-3.5-mini-Instruct) sont pré-entr
 
 ## Correction méthodologique : réponse visible dans le texte des alertes
 
-**Constat** (Sakina, puis vérifié avec `check_leakage.py`) : dans `alerts_soc_logs.jsonl`, 27 alertes sur 40 contenaient le type d'attaque en toutes lettres ; dans `alerts_cyber.jsonl`, 7 sur 40 contenaient le type d'attaque ou un nom de malware ou d'exploit (alertes 07, 14, 15, 22, 24, 34 et 35). Le modèle n'avait alors qu'à recopier ces mots : les scores de catégorie étaient gonflés (environ 90 % dès le modèle de base) et l'écart entre modèle de base et modèle fine-tuné était masqué.
+**Constat** (équipe backend, puis vérifié avec `check_leakage.py`) : dans `alerts_soc_logs.jsonl`, 27 alertes sur 40 contenaient le type d'attaque en toutes lettres ; dans `alerts_cyber.jsonl`, 7 sur 40 contenaient le type d'attaque ou un nom de malware ou d'exploit (alertes 07, 14, 15, 22, 24, 34 et 35). Le modèle n'avait alors qu'à recopier ces mots : les scores de catégorie étaient gonflés (environ 90 % dès le modèle de base) et l'écart entre modèle de base et modèle fine-tuné était masqué.
 
 **Corrections**
-- `alerts_soc_logs.jsonl` : version corrigée par Sakina (branche `feature/backend`).
+- `alerts_soc_logs.jsonl` : version corrigée par l'équipe backend (branche `feature/backend`).
 - `alerts_cyber.jsonl` : les 7 alertes ont été reformulées en décrivant seulement les observations (étiquettes inchangées). Contrôle : 0 alerte sur 40 avec un terme révélateur selon `check_leakage.py` ; similarité maximale avec les données d'entraînement et de validation : 0,48 (seuil de rejet : 0,6).
 - Les mesures de qualité qui utilisent ces deux jeux ont été refaites (étiquette `_v2` dans `results/`). Les anciens résultats sont conservés dans `results/avant_correction/` à titre d'historique : **ne pas les citer comme résultats**. Les mesures de vitesse, de mémoire et de débit ne dépendent pas des jeux de test et restent valables.
 

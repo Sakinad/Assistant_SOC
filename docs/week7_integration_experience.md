@@ -1,10 +1,10 @@
 # Semaine 7 — Intégration de bout en bout et expérience Single-Agent vs Multi-Agent
 
-> Auteure : Chayma (agents et réponse). Jalon J4.
+> Domaine : agents et réponse. Jalon J4.
 > Fichiers ajoutés : `agents/llm_client.py`, `agents/factory.py`, `agents/experiment.py`,
 > `scripts/agents_experiment.py`, `tests/test_agents_llm_client.py`, `test_agents_factory.py`,
 > `test_agents_experiment.py`, `test_api_identity.py`.
-> Fichiers modifiés : `api/app.py`, `api/service.py` (propriété de Sakina, voir §4), `docs/api_service.md`, `.env.example`.
+> Fichiers modifiés : `api/app.py`, `api/service.py` (propriété de l'équipe backend, voir §4), `docs/api_service.md`, `.env.example`.
 > Aucun fichier de `agents/` existant n'est modifié : le graphe accepte déjà des branches supplémentaires
 > (`extra_evidence_nodes`), il suffisait de les brancher.
 
@@ -12,17 +12,17 @@
 
 | Maillon | État avant | Après la semaine 7 |
 |---|---|---|
-| Modèle de triage | `StubTriageLLM` (mots-clés) ; aucun client dans le dépôt pour le modèle servi par Fati | `HttpLLM` : client OpenAI-compatible (vLLM, Ollama). Une variable d'environnement le branche. |
+| Modèle de triage | `StubTriageLLM` (mots-clés) ; aucun client dans le dépôt pour le modèle servi | `HttpLLM` : client OpenAI-compatible (vLLM, Ollama). Une variable d'environnement le branche. |
 | Assemblage | chaque script recréait le workflow à sa façon | `build_soc_workflow()` : un seul endroit, qui lit l'environnement |
-| Agent Threat Intelligence | écrit (Karima) mais pas dans le graphe | branché en parallèle de RAG et KG |
+| Agent Threat Intelligence | écrit mais pas dans le graphe | branché en parallèle de RAG et KG |
 | Approbateur dans l'API | texte libre dans le corps de la requête | l'utilisateur authentifié (mode `users`) |
 | Annulation | `SOCWorkflow.undo` existait, aucune route | `POST /alerts/{id}/undo` |
 | Single vs Multi | non mesuré | script + rapport avec statistiques |
 
-## 2. Brancher le modèle de Fati
+## 2. Brancher le modèle fine-tuné
 
 ```powershell
-# 1. Fati sert le modèle fine-tuné (exemple à adapter à sa commande réelle) :
+# 1. Le modèle fine-tuné est servi (exemple à adapter à sa commande réelle) :
 #    vllm serve <chemin-ou-id-du-modèle-fusionné> --served-model-name cybersoc-triage --port 8000
 # 2. Chez toi (.env, jamais commité) :
 CYBERSOC_LLM_URL=http://localhost:8000/v1
@@ -36,7 +36,7 @@ limitée à 1 Mo, et enregistre latence et tokens (`llm.stats.summary()`).
 **Si le modèle tombe**, `FailSafeLLM` renvoie une réponse vide : le triage la juge « inutilisable », le workflow
 **enquête et demande à un humain** au lieu de planter ou, pire, de fermer l'alerte (testé).
 
-**À vérifier avec Fati** : le modèle a-t-il été entraîné avec le gabarit de chat de Qwen ? `/chat/completions`
+**À vérifier avec l'équipe modèles** : le modèle a-t-il été entraîné avec le gabarit de chat de Qwen ? `/chat/completions`
 l'applique automatiquement ; si l'entraînement utilisait un prompt brut, il faudra `/completions`.
 
 ## 3. Ne jamais confondre un mock avec le vrai module
@@ -47,27 +47,27 @@ l'applique automatiquement ; si l'entraînement utilisait un prompt brut, il fau
 | Module | Variable | Sinon |
 |---|---|---|
 | Modèle | `CYBERSOC_LLM_URL` | stub à mots-clés |
-| Corpus | `data/processed/chunks.jsonl` (Maroua) | 14 passages inventés |
+| Corpus | `data/processed/chunks.jsonl` | 14 passages inventés |
 | Graphe | `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` | graphe factice (le mot de passe `change-me` de `.env.example` compte comme non configuré) |
-| Approbateurs | `CYBERSOC_APPROVERS=chayma,sakina` | tout utilisateur authentifié |
+| Approbateurs | `CYBERSOC_APPROVERS=analyste1,analyste2` | tout utilisateur authentifié |
 
 ## 4. API : l'approbateur vient du jeton (point de sécurité)
 
 Avant : `{"decision": "approved", "approver": "admin"}` suffisait, avec un jeton partagé. La piste d'audit
-n'était donc fiable que si l'appelant était honnête. Maintenant, avec `CYBERSOC_API_USERS="jeton:chayma,…"` :
+n'était donc fiable que si l'appelant était honnête. Maintenant, avec `CYBERSOC_API_USERS="jeton:analyste1,…"` :
 l'approbateur inscrit est la personne du jeton ; un autre nom → `403` ; l'alerte reste en attente.
 Le mode à jeton unique reste disponible (compatibilité) et `/health` indique `approver_source: request_body`.
 
-> **Pour Sakina** : ce sont tes fichiers, le correctif est volontairement petit (environ +120 lignes) et les 12 tests
+> **Pour l'équipe backend** : ce sont vos fichiers, le correctif est volontairement petit (environ +120 lignes) et les 12 tests
 > existants de `test_api.py` passent sans modification. Relire en priorité `require_token` et `decide`.
-> **Pour Karima** : le dashboard envoie un champ libre `approver` (`Detail.tsx`). En mode `users` il faut
+> **Pour l'équipe dashboard** : le dashboard envoie un champ libre `approver` (`Detail.tsx`). En mode `users` il faut
 > ne plus l'envoyer (ou envoyer le nom de l'utilisateur connecté), sinon `403`.
 
 ## 5. Expérience Single-Agent vs Multi-Agent
 
 **Question.** Découper le travail en agents spécialisés fait-il mieux qu'un seul modèle qui fait tout en un appel ?
 
-**Protocole.** Mêmes 40 alertes étiquetées de Fati (`evaluation/data/alerts_cyber.jsonl` : 5 par catégorie,
+**Protocole.** Mêmes 40 alertes étiquetées (`evaluation/data/alerts_cyber.jsonl` : 5 par catégorie,
 catégorie, gravité et technique ATT&CK attendues), même modèle, mêmes mesures.
 
 * *Single-agent* : un prompt, un appel, pas de nouvelle tentative, technique ATT&CK gardée telle quelle,
@@ -123,10 +123,10 @@ $env:CYBERSOC_LLM_URL="http://localhost:8000/v1"; python scripts/agents_experime
 ## 6. Limites et décisions à prendre
 
 * **Le RAG n'alimente pas le prompt de triage** (seul le nœud d'évidence le consulte). Le faire toucherait le
-  prompt entraîné de Fati : à décider ensemble, puis à mesurer avec ce même script.
+  prompt entraîné : à décider ensemble, puis à mesurer avec ce même script.
 * Le jeu de test n'a pas de « bonne action attendue » : on mesure la **sûreté** des actions, pas leur justesse.
 * `Alert.to_text()` ajoute « on host … » aux textes libres du jeu de test : léger décalage avec le texte vu à
-  l'entraînement. À mesurer côté Fati si l'écart de score paraît étrange.
+  l'entraînement. À mesurer côté équipe modèles si l'écart de score paraît étrange.
 * Threat Intelligence : sans les fichiers `data/raw/kev` et `data/raw/attack` (jamais dans Git), l'agent ne
   renvoie que « aucun acteur connu » : télécharger les deux fichiers pour la démo.
 * Mémoire des runs : `MemorySaver`, en mémoire du processus. Un redémarrage de l'API perd les alertes en attente.

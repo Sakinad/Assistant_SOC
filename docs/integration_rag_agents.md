@@ -1,6 +1,6 @@
 # Intégration — le workflow SOC branché sur le corpus réel
 
-> Objectif : que les agents de Chayma tournent sur les 7 148 passages de la
+> Objectif : que les agents tournent sur les 7 148 passages de la
 > base cyber, et pas seulement sur leurs mocks.
 >
 > Ajouts : `src/cybersoc/integration/knowledge.py`,
@@ -55,7 +55,7 @@ Le cas `lab-5902` reste faux et c'est instructif : la bonne réponse est `T1136`
 (Create Account), mais le stub annonce `T1548`. La requête de retrieval est
 construite à partir du verdict, donc elle ramène de l'élévation de privilèges.
 Le retrieval n'est pas en cause — la chaîne amont l'est. Avec le modèle
-fine-tuné de Fati (technique MITRE 22,5 % → 100 % sur `alerts_cyber`), la
+fine-tuné (technique MITRE 22,5 % → 100 % sur `alerts_cyber`), la
 requête serait juste. Un RAG n'améliore pas un mauvais classifieur : il
 l'amplifie proprement.
 
@@ -96,9 +96,9 @@ workflow = build_workflow(
    `knowledge_backend: "bm25"` pour éviter toute confusion.
 2. **Le triage n'est pas encore augmenté par le RAG.** Seul le nœud d'evidence
    consulte la base. Injecter des passages dans le prompt de triage toucherait
-   le prompt de Chayma : à décider avec elle.
+   le prompt de triage : à décider avec l'équipe agents.
 3. **Aucune évaluation de l'apport.** On mesure que les passages sont trouvés,
    filtrés et cités — pas que l'analyste tranche mieux. Il faudrait un jeu
-   d'alertes annotées « bonne page ATT&CK », ce qui relève de Fati.
+   d'alertes annotées « bonne page ATT&CK », ce qui relève de l'équipe modèles.
 4. **Le corpus CVE est KEV, pas NVD.** 2 032 entrées exploitées, pas les 250 000
    vulnérabilités publiées.

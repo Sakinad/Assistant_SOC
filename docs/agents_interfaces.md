@@ -1,9 +1,9 @@
 # Interfaces des agents SOC
 
-Contrat entre les agents (Chayma) et les autres modules. Version Python : `src/cybersoc/agents/schemas.py`.
+Contrat entre les agents et les autres modules. Version Python : `src/cybersoc/agents/schemas.py`.
 Tout changement de format se discute avec l'équipe avant d'être appliqué.
 
-## 1. Alerte normalisée (Sakina vers agents)
+## 1. Alerte normalisée (du backend vers les agents)
 
 Format défini dans `docs/api.md` et `docs/kg_schema.md` (branches `feature/backend` et `feature/kg`, pas encore dans `main`).
 Échantillon : `data/alerts_sample.json` (100 alertes, 3 jours de simulation). Les champs inconnus sont conservés.
@@ -35,7 +35,7 @@ Format défini dans `docs/api.md` et `docs/kg_schema.md` (branches `feature/back
 Adresses du laboratoire : manager Wazuh `192.168.56.10`, victime `192.168.56.11`, attaquant (Kali) `192.168.56.20`.
 Ce sont des adresses privées : l'action `block_ip` doit donc les accepter (voir section 7).
 
-## 2. API existante (Sakina)
+## 2. API existante (backend)
 
 | Route | Rôle |
 |---|---|
@@ -44,7 +44,7 @@ Ce sont des adresses privées : l'action `block_ip` doit donc les accepter (voir
 | `GET /incidents` | liste des alertes (filtres : `category`, `severity`, `limit`) |
 | `GET /incidents/{alert_id}/investigate` | alerte et événements liés (même machine ou même IP source) |
 
-Pas encore de route pour lancer le workflow ni pour approuver une action. Proposition à discuter avec Sakina (semaine 5) :
+Pas encore de route pour lancer le workflow ni pour approuver une action. Proposition à discuter avec l'équipe backend (semaine 5) :
 
 | Route proposée | Rôle |
 |---|---|
@@ -60,7 +60,7 @@ hors du laboratoire, et lire le secret JWT depuis `.env`.
 `Alert.to_text()` produit une phrase libre. Pour l'exemple ci-dessus :
 `Wazuh rule 5760 (level 5): sshd: authentication failed on host victime-ubuntu from 192.168.56.20 to 192.168.56.11 for user root.`
 
-## 4. Triage (agent et modèle fine-tuné de Fati)
+## 4. Triage (agent et modèle fine-tuné)
 
 Le modèle a été entraîné avec le prompt exact de `alert_prompt` (`evaluation/evaluate.py`, version `v2-explanation`) :
 
@@ -94,10 +94,10 @@ Sortie attendue :
 
 ## 5. Passages récupérés (RAG, KG, Threat Intel vers agents)
 
-Le RAG de Maroua renvoie des `Source` (`index, chunk_id, source_id, title, source_type, score, snippet`).
+Le RAG renvoie des `Source` (`index, chunk_id, source_id, title, source_type, score, snippet`).
 Les agents les convertissent avec `Evidence.from_rag_source()` :
 
-| `Source` (Maroua) | `Evidence` (agents) |
+| `Source` | `Evidence` (agents) |
 |---|---|
 | source_id | ref (identifiant ATT&CK, CVE, CWE) |
 | title | title |
@@ -105,7 +105,7 @@ Les agents les convertissent avec `Evidence.from_rag_source()` :
 | score, source_type, chunk_id | score, source_type, chunk_id |
 | (implicite) | origin = `vector` |
 
-Les faits du graphe auront `origin = "graph"` (balises `[V1]` pour les vecteurs et `[K1]` pour le graphe, prévues par Maroua).
+Les faits du graphe auront `origin = "graph"` (balises `[V1]` pour les vecteurs et `[K1]` pour le graphe, prévues par le module RAG).
 
 ### Valeurs structurées (`facts`)
 
@@ -115,7 +115,7 @@ Un producteur qui ne les fournit pas n'empêche pas le fonctionnement, mais le r
 | `facts.kind` | Producteur | Champs |
 |---|---|---|
 | `related_alerts` | outil `get_related_alerts` | `count`, `rule_counts` (règle Wazuh vers nombre) |
-| `ip_reputation` | outil `lookup_ip_reputation` ; agent Threat Intel de Karima | `ip`, `verdict` (malicious, suspicious, unknown, internal), `score` |
+| `ip_reputation` | outil `lookup_ip_reputation` ; agent Threat Intel | `ip`, `verdict` (malicious, suspicious, unknown, internal), `score` |
 | `log_search`, `user_activity` | outils du même nom | `matches` ou `count` |
 | `technique` | agent KG | `attack_id`, `tactics` |
 | `groups` | agent KG | `attack_id`, `count` |
@@ -126,13 +126,13 @@ Un producteur qui ne les fournit pas n'empêche pas le fonctionnement, mais le r
 
 Les agents utilisent le protocole `LLM` de `cybersoc.rag.pipeline` : `name` et `generate(messages, *, max_new_tokens) -> str`.
 La classe `HFModel` de `evaluate.py` a une autre signature (`generate(system, user, max_new_tokens)` renvoie `(texte, nb_tokens, latence)`) :
-c'est un outil de benchmark, les agents ne l'utilisent pas. Un client HTTP vers le modèle de Fati (vLLM sur Colab ou Kaggle, semaine 7)
+c'est un outil de benchmark, les agents ne l'utilisent pas. Un client HTTP vers le modèle fine-tuné (vLLM sur Colab ou Kaggle, semaine 7)
 implémentera `LLM` ; d'ici là, un `LLM` simulé qui renvoie le JSON de la section 4.
 
 ## 7. Requêtes KG (catalogue de l'agent KG)
 
 Source de vérité : `KG_QUERIES` dans `src/cybersoc/agents/kg_agent.py`. Quatre requêtes nommées, paramétrées et en lecture seule ; l'agent
-n'écrit jamais de Cypher. Elles suivent `docs/kg_schema.md` et sont **à valider avec Karima** sur un graphe réel.
+n'écrit jamais de Cypher. Elles suivent `docs/kg_schema.md` et sont **à valider avec l'équipe KG** sur un graphe réel.
 
 | Requête | Paramètre | Résultat |
 |---|---|---|
@@ -180,12 +180,12 @@ La **décision** renvoyée par l'API reprend le workflow :
 ```
 
 `decision` : `approved` ou `rejected`. Une décision invalide, sans `approver`, destinée à une autre alerte, ou venant d'un approbateur non autorisé
-(`authorize`) est traitée comme un rejet et journalisée. `preview` décrit l'effet de l'action avant la décision ; l'approbation lève `dry_run`. L'identité de l'approbateur doit venir de l'authentification de l'API (jeton JWT de Sakina), pas d'un champ libre.
+(`authorize`) est traitée comme un rejet et journalisée. `preview` décrit l'effet de l'action avant la décision ; l'approbation lève `dry_run`. L'identité de l'approbateur doit venir de l'authentification de l'API (jeton JWT de l'équipe backend), pas d'un champ libre.
 
 ## 10. Audit
 
 Chaque étape produit un `AgentOutput` : `agent_name, input, output, tool_calls, model, latency_ms, timestamp`.
-Ce format est proche de `RagAnswer` (modèle et latence) pour que Maroua puisse envoyer les traces à MLflow.
+Ce format est proche de `RagAnswer` (modèle et latence) pour que l'équipe RAG puisse envoyer les traces à MLflow.
 
 ## 11. Point d'entrée
 
@@ -199,6 +199,6 @@ run = wf.resume(alert_id, decision) # reprend le graphe avec la décision humain
 wf.undo(alert_id, actor, reason)    # annule l'action exécutée (réversible, une seule fois) ; ValueError, PermissionError ou UndoError sinon
 ```
 
-Routes proposées à Sakina : `POST /incidents/{alert_id}/analyze` appelle `start`, `GET /incidents/{alert_id}/workflow` appelle `status`,
+Routes proposées à l'équipe backend : `POST /incidents/{alert_id}/analyze` appelle `start`, `GET /incidents/{alert_id}/workflow` appelle `status`,
 `POST /incidents/{alert_id}/approval` appelle `resume`, `POST /incidents/{alert_id}/undo` appelle `undo`. L'identité (`approver`, `actor`) vient du jeton JWT,
 jamais du corps de la requête. Le point de contrôle par défaut est en mémoire (un seul processus) ; un point de contrôle persistant sera nécessaire pour un déploiement réel.

@@ -1,4 +1,4 @@
-# Semaine 3 : agent d'investigation avec outils simulés (Chayma)
+# Semaine 3 — Agent d'investigation avec outils simulés
 
 > Fichiers ajoutés : `investigation.py`, `tools.py`, tests, script de démonstration. Fichiers modifiés :
 > `agents_workflow.md` (ligne du nœud et règles) et le README du dossier `agents/`.
@@ -22,9 +22,9 @@ d'utilisateur, sudo) ; ils seront remplacés par les vrais services sans modifie
 
 | Outil | Rôle | Sera remplacé par |
 |---|---|---|
-| `get_related_alerts(alert_id, window_minutes)` | alertes de la même machine ou de la même IP source, dans une fenêtre de temps | API de Sakina (`/incidents/{id}/investigate`) |
+| `get_related_alerts(alert_id, window_minutes)` | alertes de la même machine ou de la même IP source, dans une fenêtre de temps | API backend (`/incidents/{id}/investigate`) |
 | `search_logs(query, hostname, limit)` | lignes de journal contenant un texte | magasin de journaux Wazuh |
-| `lookup_ip_reputation(ip)` | verdict de réputation d'une adresse | flux de renseignement sur les menaces (Karima) |
+| `lookup_ip_reputation(ip)` | verdict de réputation d'une adresse | flux de renseignement sur les menaces |
 | `get_user_activity(username)` | alertes qui concernent un compte | base d'alertes ou graphe de connaissances |
 
 ## 4. La boucle
@@ -78,11 +78,11 @@ python scripts/agents_investigation_demo.py
 ## 8. Limites et points à confirmer
 
 - Les outils et les données sont simulés : les résultats ne prouvent que le bon fonctionnement du code, pas la qualité de l'enquête.
-- `get_related_alerts` cherche l'alerte par identifiant : avec l'API réelle, vérifier que l'identifiant existe dans la base de Sakina.
-- Les agents RAG et KG (semaine 4) s'ajouteront comme sources de preuves ; la réputation d'IP viendra de l'agent Threat Intelligence de Karima.
+- `get_related_alerts` cherche l'alerte par identifiant : avec l'API réelle, vérifier que l'identifiant existe dans la base du backend.
+- Les agents RAG et KG (semaine 4) s'ajouteront comme sources de preuves ; la réputation d'IP viendra de l'agent Threat Intelligence.
 - Un planificateur fondé sur un modèle n'a pas été évalué : à comparer avec la règle fixe dans l'expérience Single-Agent contre Multi-Agent.
 
 ## 9. Suite (semaine 4)
 
-Agents RAG et KG : récupérateurs simulés derrière la même interface que `VectorRAG.retrieve()` de Maroua et les requêtes Cypher proposées,
+Agents RAG et KG : récupérateurs simulés derrière la même interface que `VectorRAG.retrieve()` et les requêtes Cypher proposées,
 puis branchement sur les vrais modules.

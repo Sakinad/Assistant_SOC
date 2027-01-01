@@ -1,4 +1,4 @@
-# Semaine 2 — collecte, nettoyage et chunking de la base de connaissances (Maroua)
+# Semaine 2 — collecte, nettoyage et chunking de la base de connaissances
 
 > Fichiers ajoutés uniquement : rien de ce qui existait n'a été modifié.
 > Corpus et index restent hors Git (`data/` est ignoré).
@@ -57,7 +57,7 @@ Chaque document normalisé porte les métadonnées utilisées ensuite par les fi
 
 Reproductible en une commande (`python scripts/collect_kb.py`), ~1 min avec le cache.
 
-## 4. Jeu de test cyber (contribution à Fati)
+## 4. Jeu de test cyber (contribution à l'évaluation)
 
 `scripts/make_eval_seed.py` génère `results/week2_eval_seed.jsonl` :
 
@@ -69,7 +69,7 @@ Reproductible en une commande (`python scripts/collect_kb.py`), ~1 min avec le c
   (`wazuh/attack-log.md`) : règle, niveau, technique ATT&CK, et sévérité dérivée du niveau
   Wazuh (0–3 faible, 4–6 moyen, 7–9 élevé, 10–15 critique).
 
-Fati reste propriétaire de la formulation finale et du script de scoring (accuracy, F1,
+L'équipe modèles reste propriétaire de la formulation finale et du script de scoring (accuracy, F1,
 latence) ; ce fichier est un jeu de départ exploitable immédiatement.
 
 ## 5. Limites assumées

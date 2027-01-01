@@ -10,7 +10,7 @@ Partie « SLM et optimisation » du projet : comparaison de Qwen2.5-3B-Instruct 
 |---|---|---|---|
 | Test | `qa_cyber.jsonl` | 30 QCM | rédigé avec l'aide d'un assistant IA, puis relu |
 | Test | `alerts_cyber.jsonl` | 40 alertes (8 catégories × 5) | rédigé avec l'aide d'un assistant IA, puis relu ; corrigé (réponse non visible dans le texte) |
-| Test | `alerts_soc_logs.jsonl` | 40 alertes | fourni par Sakina (flux réseau et journaux) ; corrigé |
+| Test | `alerts_soc_logs.jsonl` | 40 alertes | fourni par l'équipe backend (flux réseau et journaux) ; corrigé |
 | Choix du modèle | `alerts_val.jsonl` | 120 alertes | généré par script, formulations inédites |
 | Entraînement | `data/finetune/train.jsonl` | 1 200 exemples | généré par script à partir de 64 gabarits |
 | Validation | `data/finetune/val.jsonl` | 120 exemples | 16 gabarits jamais vus à l'entraînement |
