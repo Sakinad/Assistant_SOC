@@ -2,6 +2,13 @@
 
 Projet Master : assistant de Security Operations Center basé sur des SLM (Qwen, Phi),
 un RAG hybride (vecteurs + Knowledge Graph) et des agents LangGraph.
+## Équipe
+
+- DAOUDI Sakina
+- Fatima Zahra BOUKAB
+- Jettioui Maroua
+- AATAR Karima
+- EL GHACHI Chayma
 
 L'objectif n'est pas de « faire parler un modèle » mais de produire une réponse
 **traçable** à partir d'une base de connaissances cyber : chaque affirmation est
