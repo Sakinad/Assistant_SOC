@@ -161,7 +161,7 @@ derrière le même contrat `retrieve(question, top_k)` : `VectorKnowledgeBase`
 (production) et `LexicalKnowledgeBase` (BM25 hors ligne sur les 7 148 passages).
 Détail : `docs/integration_rag_agents.md`.
 
-### 1. Knowledge Graph (Neo4j)
+## Knowledge Graph (Neo4j)
 
 Le KG relie les alertes Wazuh aux connaissances de cybersécurité (MITRE ATT&CK, CVE, CWE)
 pour donner du contexte à l'assistant (Graph-RAG).
@@ -210,7 +210,7 @@ python kg/check_graph.py
 - 42 questions construites à partir de MITRE ATT&CK : **42/42 correctes**, latence médiane **27 ms**.
 - Ce test mesure la **qualité de la récupération dans le graphe**, pas celle du LLM.
 
-### 2. Dashboard (React + TypeScript + Vite)
+## Dashboard (React + TypeScript + Vite)
 
 Fonctionnalités : liste des incidents, fenêtre de détail, graphe du Knowledge Graph
 (zoom, légende), onglet **Explain with AI**, approbation ou rejet d'une action avec
@@ -233,21 +233,19 @@ npm run typecheck && npm test
 Le dashboard est disponible sur http://localhost:5173. Il appelle l'API workflow
 (port 8001) via le proxy Vite `/soc`.
 Prérequis : `python scripts/collect_kb.py` puis `python scripts/serve_api.py --port 8001`.
-La route du graphe (`graph_route.py`) est servie par l'API de Sakina (port 8000).
+La route du graphe (`graph_route.py`) est servie par l'API backend (port 8000).
 
 **Authentification de l'approbateur** : selon le mode de l'API (`/health` → `approver_source`),
 le dashboard envoie le nom de l'approbateur (modes open/token) ou le laisse déduire du
 compte connecté (mode users).
 
-### 3. Limites connues
+## Limites connues (KG, dashboard, démonstration)
 
 - L'approbation exécute les actions en **bac à sable** (aucune action réelle sur le système).
 - Le classificateur de démonstration (mots-clés) produit encore des faux négatifs sur
   certaines alertes ; le modèle retenu pour la version finale est Qwen2.5-3B.
 - La relation `HAS_VULNERABILITY` (machine → CVE) n'est pas encore alimentée.
 - L'évaluation du KG mesure la récupération, pas la qualité des réponses du LLM.
-## Détection et données
-
 ## Détection et données
 
 Wazuh (manager 192.168.56.10 + agent Ubuntu) avec 5 scénarios documentés :
@@ -307,13 +305,13 @@ dans le dépôt.
 
 ## Équipe
 
-| Membre | Périmètre |
+| Module | Périmètre |
 |---|---|
-| Maroua | RAG (vectoriel, graphe, hybride), LLMOps, README |
-| Fati | modèles, benchmark, fine-tuning, jeu de test |
-| Chayma | agents LangGraph (triage, investigation) |
-| Karima | Knowledge Graph, frontend |
-| Sakina | datasets, Wazuh, ingestion |
+| RAG et LLMOps | RAG (vectoriel, graphe, hybride), LLMOps, README |
+| Modèles | modèles, benchmark, fine-tuning, jeu de test |
+| Agents | agents LangGraph (triage, investigation, risque, réponse, bac à sable) |
+| Knowledge Graph | Knowledge Graph, dashboard |
+| Backend et données | datasets, Wazuh, ingestion |
 
 ## Limites assumées
 

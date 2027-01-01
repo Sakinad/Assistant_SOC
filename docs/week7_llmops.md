@@ -1,4 +1,4 @@
-# Semaine 7 — LLMOps : versionner, tracer, surveiller (Maroua)
+# Semaine 7 — LLMOps : versionner, tracer, surveiller
 
 > Tâche du planning (S7, 9 – 15 déc) : « LLMOps : versioning des prompts,
 > datasets et modèles ; traces des agents ; monitoring. »
@@ -37,7 +37,7 @@ Le prompt du RAG vit maintenant dans un fichier avec front matter
 concorder, sinon le chargement échoue. Le corps est haché en SHA-256 : c'est
 cette empreinte qui est journalisée, et elle change au moindre caractère.
 
-Le prompt de triage appartient à Chayma : il n'a **pas** été déplacé, seulement
+Le prompt de triage appartient à l'équipe agents : il n'a **pas** été déplacé, seulement
 empreinté en lecture seule. La nomenclature est donc mixte pendant la transition,
 et c'est assumé : on ne réécrit pas le travail d'un autre pour uniformiser.
 
@@ -65,14 +65,14 @@ manifeste porte leur identité, pas une copie. Un dataset absent est listé dans
 
 Le format numérique fait partie de l'identité : le même modèle en `float16` et en
 `nf4` ne donne ni la même qualité ni la même latence. Le champ `adapter` est
-prévu pour le LoRA de Fati en S8.
+prévu pour le LoRA en S8.
 
 ## 3. Traces — où passe le temps
 
 `Tracer` enregistre des spans nommés, imbriqués, avec durée et attributs. Deux
 modes, un seul chemin de code : local (JSON) et MLflow (trace native).
 
-Une exécution réelle des agents de Chayma, en local, sans GPU :
+Une exécution réelle des agents, en local, sans GPU :
 
 ```
 agent.run                     47.44 ms   alert lab-5760, stub-triage
@@ -123,7 +123,7 @@ Le script regroupe les runs par préfixe de nom, prend les deux derniers batchs 
 signale une baisse d'exactitude ≥ 10 points ou une hausse de latence ≥ 50 %.
 Avec une seule campagne enregistrée, la section est vide : le mécanisme est
 testé (4 tests) mais n'a rien à comparer. Il produira son premier verdict au
-prochain run complet — c'est-à-dire en S8, quand le fine-tuning de Fati sera
+prochain run complet — c'est-à-dire en S8, quand le fine-tuning sera
 comparé à la base.
 
 Code de sortie 1 si un garde-fou échoue ou si une régression est détectée : le

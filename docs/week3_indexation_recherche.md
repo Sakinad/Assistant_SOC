@@ -1,4 +1,4 @@
-# Semaine 3 — indexation vectorielle et tests de recherche (Maroua)
+# Semaine 3 — indexation vectorielle et tests de recherche
 
 > Fichiers ajoutés uniquement. L'index reste hors Git (`data/indexes/` est ignoré) :
 > il se reconstruit avec `python scripts/build_index.py --rebuild`.

@@ -1,4 +1,4 @@
-# Semaine 5 — Évaluer No-RAG vs Vector-RAG et brancher le suivi MLflow (Maroua)
+# Semaine 5 — Évaluer No-RAG vs Vector-RAG et brancher le suivi MLflow
 
 > Tâche du planning (S5, 25 nov – 1 déc) : « Évaluer No-RAG vs Vector-RAG ;
 > installer MLflow ou Langfuse pour le suivi. »
@@ -125,7 +125,7 @@ besoin de tracing temps réel se confirme.
 - L'évaluation porte sur un retrieval **figé** au 2026-12-04 : si le corpus ou
   l'index change, il faut régénérer l'instantané avant de comparer.
 - Le modèle est `Qwen2.5-1.5B-Instruct`, pas le modèle final du projet : le
-  choix définitif vient du benchmark de Fati. Le classement No-RAG / Vector-RAG
+  choix définitif vient du benchmark des modèles. Le classement No-RAG / Vector-RAG
   ne dépend pas de cette taille, mais les valeurs absolues, si.
 - Le magasin MLflow local (`mlruns/`) n'est pas partagé : un coéquipier qui veut
   rejouer les runs lance le script, il ne récupère pas les nôtres.

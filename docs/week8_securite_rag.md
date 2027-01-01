@@ -1,4 +1,4 @@
-# Sécurité du RAG — injection de prompt et piste d'audit
+# Semaine 8 — Sécurité du RAG : injection de prompt et piste d'audit
 
 > Ajouts : `src/cybersoc/security/{injection,audit}.py`, `tests/test_security.py`,
 > `scripts/scan_corpus_security.py`, `results/week8_security_scan.json`, ce document.

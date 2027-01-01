@@ -1,12 +1,12 @@
-# Semaine 4 : agents RAG et KG avec modules simulés (Chayma)
+# Semaine 4 — Agents RAG et KG avec modules simulés
 
 > Fichiers ajoutés : `rag_agent.py`, `kg_agent.py`, `graph_clients.py`, tests, script de démonstration. Fichiers modifiés :
 > `mocks.py` (base de connaissances simulée), `agents_interfaces.md` (section 7), `agents_workflow.md` et le README du dossier `agents/`.
 
 ## 1. Objectif
 
-Ajouter à l'état partagé deux sources de preuves : des passages de la base de connaissances (RAG vectoriel de Maroua) et des faits du graphe
-Neo4j (Karima). Les deux agents s'exécutent **en parallèle** après l'investigation ; leurs preuves s'ajoutent à celles de l'investigation
+Ajouter à l'état partagé deux sources de preuves : des passages de la base de connaissances (RAG vectoriel) et des faits du graphe
+Neo4j. Les deux agents s'exécutent **en parallèle** après l'investigation ; leurs preuves s'ajoutent à celles de l'investigation
 (le champ `evidence` de l'état s'accumule). Tant que les vrais modules ne sont pas branchés, des simulations respectent les mêmes interfaces.
 
 ## 2. Fichiers
@@ -22,7 +22,7 @@ Neo4j (Karima). Les deux agents s'exécutent **en parallèle** après l'investig
 
 ## 3. Agent RAG
 
-- **Interface** : il n'utilise que `retrieve(question, top_k)`, la méthode de `VectorRAG` (Maroua). Une instance de `VectorRAG` et
+- **Interface** : il n'utilise que `retrieve(question, top_k)`, la méthode de `VectorRAG`. Une instance de `VectorRAG` et
   `MockRetriever` sont donc interchangeables. Les passages (`Source`) sont convertis avec `Evidence.from_rag_source()`.
 - **Requête** : construite à partir de champs structurés seulement (technique MITRE, catégorie du triage, description de la règle), en anglais
   comme l'index, nettoyée et limitée à 300 caractères. Jamais de texte brut de journal.
@@ -60,10 +60,10 @@ L'agent n'écrit jamais de Cypher. Il exécute seulement le catalogue `KG_QUERIE
 
 | Module | Comment |
 |---|---|
-| RAG de Maroua | passer une instance de `VectorRAG` comme récupérateur (voir `scripts/rag_demo.py` pour sa construction) ; l'index Chroma doit exister en local |
-| Neo4j de Karima | `Neo4jGraphClient.from_env()` (variables `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` du `.env`) ; `pip install neo4j` ; graphe construit avec les scripts de `kg/` |
+| RAG réel | passer une instance de `VectorRAG` comme récupérateur (voir `scripts/rag_demo.py` pour sa construction) ; l'index Chroma doit exister en local |
+| Neo4j réel | `Neo4jGraphClient.from_env()` (variables `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` du `.env`) ; `pip install neo4j` ; graphe construit avec les scripts de `kg/` |
 
-Recommandations pour Karima : un utilisateur Neo4j avec le rôle lecture seule pour les agents, et un délai maximal de transaction côté serveur.
+Recommandations pour l'équipe KG : un utilisateur Neo4j avec le rôle lecture seule pour les agents, et un délai maximal de transaction côté serveur.
 
 ## 6. Lancer
 
@@ -74,11 +74,11 @@ python scripts/agents_evidence_demo.py
 
 ## 7. Limites et points à confirmer
 
-- `MockRetriever` est un comparateur de mots-clés sur 14 passages écrits pour la démonstration ; ses scores ne sont pas ceux de l'index de Maroua.
-- Les scores de Maroua ne séparent pas bien le pertinent de l'hors-sujet (0,53 à 0,57 sur une question sans réponse, voir sa documentation de la semaine 4) :
+- `MockRetriever` est un comparateur de mots-clés sur 14 passages écrits pour la démonstration ; ses scores ne sont pas ceux de l'index réel.
+- Les scores du RAG ne séparent pas bien le pertinent de l'hors-sujet (0,53 à 0,57 sur une question sans réponse, voir sa documentation de la semaine 4) :
   `min_score` n'est donc pas un filtre de pertinence fiable.
 - `Neo4jGraphClient` est testé avec un faux pilote (session en lecture seule, requête du catalogue, paramètres refusés avant la base), **pas encore contre un
-  Neo4j réel**. Les requêtes suivent `docs/kg_schema.md` mais restent à valider avec Karima, en particulier le lien entre sous-techniques et tactiques
+  Neo4j réel**. Les requêtes suivent `docs/kg_schema.md` mais restent à valider avec l'équipe KG, en particulier le lien entre sous-techniques et tactiques
   (`SUBTECHNIQUE_OF*0..1`) et le rôle `src` de la relation `INVOLVES`.
 - Les données du graphe simulé (groupes `mock-group-*`, CVE de la machine) sont fictives ou illustratives : ne pas les citer dans le rapport.
 - La version actuelle exécute RAG et KG une seule fois après l'investigation ; une boucle où l'investigation redemande des preuves peut venir en semaine 5.

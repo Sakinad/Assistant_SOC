@@ -1,4 +1,4 @@
-# Semaine 5 : agents de risque et de réponse, orchestration complète (Chayma)
+# Semaine 5 — Agents de risque et de réponse, orchestration complète
 
 > Fichiers ajoutés : `risk.py`, `response.py`, `workflow.py`, tests, script de démonstration. Fichiers modifiés : `schemas.py` (champs `facts` et `signals`),
 > `tools.py`, `investigation.py` et `kg_agent.py` (ils renseignent `facts`), `agents_workflow.md`, `agents_interfaces.md` (sections 5, 9 et 11) et le README du dossier `agents/`.
@@ -100,8 +100,8 @@ python scripts/agents_workflow_demo.py --decision rejected
 - Le point de contrôle est en mémoire, valable pour un seul processus ; un point de contrôle persistant sera nécessaire derrière l'API.
 - Une seule action est proposée par alerte ; l'approbateur ne peut pas choisir une alternative.
 - L'identité de l'approbateur doit venir de l'authentification de l'API, pas d'un champ libre.
-- Les routes d'API sont des propositions pour Sakina, pas du code livré ici.
-- Tout est testé avec des modules simulés ; l'intégration avec le modèle de Fati, l'index de Maroua et le graphe de Karima reste à faire.
+- Les routes d'API sont des propositions pour l'équipe backend, pas du code livré ici.
+- Tout est testé avec des modules simulés ; l'intégration avec le modèle fine-tuné, l'index réel et le graphe Neo4j reste à faire.
 
 ## 11. Suite (semaine 6)
 

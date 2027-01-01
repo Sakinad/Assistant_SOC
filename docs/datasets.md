@@ -1,5 +1,5 @@
 
-# Dataset Selection
+# Sélection des jeux de données
 
 ## 1. Dataset Comparison
 

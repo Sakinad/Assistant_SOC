@@ -99,7 +99,7 @@ RETURN g.name
 
 ## Format des alertes normalisées (Wazuh vers KG)
 
-Source : `data/alerts_sample.json` (produit par Sakina, format détaillé dans `docs/api.md`). Import : `python kg/import_alerts.py`.
+Source : `data/alerts_sample.json` (produit par le module backend, format détaillé dans `docs/api.md`). Import : `python kg/import_alerts.py`.
 
 | Champ JSON | Type | Devient dans Neo4j |
 |---|---|---|

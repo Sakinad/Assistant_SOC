@@ -1,4 +1,4 @@
-# Semaine 4 — pipeline Vector-RAG complet et premier test de génération (Maroua)
+# Semaine 4 — pipeline Vector-RAG complet et premier test de génération
 
 > Fichiers ajoutés uniquement : aucun fichier existant n'a été modifié.
 > L'index et les poids du modèle restent hors Git.
@@ -31,8 +31,8 @@ Trois décisions de conception :
 
 | Décision | Raison |
 |---|---|
-| **Interface `LLM` enfichable** (`generate(messages)`) | Le choix Qwen/Phi de Fati n'est pas encore figé ; changer de modèle = une ligne. |
-| **Pipeline indépendant de l'API** | `retrieve()` et `answer()` sont réutilisables par les agents (Chayma) et le Graph-RAG (Karima) sans réécriture. |
+| **Interface `LLM` enfichable** (`generate(messages)`) | Le choix Qwen/Phi n'est pas encore figé ; changer de modèle = une ligne. |
+| **Pipeline indépendant de l'API** | `retrieve()` et `answer()` sont réutilisables par les agents et le Graph-RAG sans réécriture. |
 | **Statut `answered` / `refused` calculé, pas déclaré** | Une réponse sans citation valide n'est jamais présentée comme fondée. |
 
 ## 3. Le problème rencontré : le modèle ne cite pas
@@ -107,7 +107,7 @@ artefacts (`1 [1].`). Nettoyage prévu : normalisation des listes avant attribut
 le chargement du modèle ; 37–46 s pour les refus, dont la réponse est courte). En bfloat16, la machine
 émulait l'arithmétique et descendait à ~0,35 token/s : le float32 est **plusieurs fois plus rapide** ici.
 
-Recommandation : exécuter la génération sur GPU (Colab, comme Fati) pour la démonstration, et garder
+Recommandation : exécuter la génération sur GPU (Colab, comme pour le benchmark) pour la démonstration, et garder
 le CPU pour le retrieval et les tests automatisés.
 
 ## 7. Reproductibilité
@@ -138,6 +138,6 @@ Résultats : `results/week4_generation_tests.json`.
 
 ## 9. Suite (semaine 5)
 
-Brancher le Graph-RAG de Karima derrière la même interface : le pipeline accepte déjà n'importe quelle
+Brancher le Graph-RAG derrière la même interface : le pipeline accepte déjà n'importe quelle
 source de passages, il suffit d'ajouter les faits du KG au contexte et de distinguer leur origine
 (`[V1]` vecteurs, `[K1]` graphe) dans l'attribution.

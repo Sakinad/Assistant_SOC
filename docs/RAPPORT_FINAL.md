@@ -220,10 +220,10 @@ python scripts/serve_api.py --port 8001     # API + /docs
 
 ## 10. Équipe
 
-| Membre | Périmètre |
+| Module | Périmètre |
 |---|---|
-| **Maroua** | RAG (choix Chroma/bge-small, corpus, index, Vector-RAG, Graph/Hybrid, MLflow, LLMOps), API, durcissement ingestion, rapport |
-| Fati | benchmark Qwen/Phi, fine-tuning QLoRA, optimisation d'inférence (quantification, KV, vLLM) |
-| Karima | schéma Neo4j, graphe ATT&CK/CVE/CWE, dashboard |
-| Chayma | agents (triage, investigation, RAG, KG, risque, réponse), workflow LangGraph, sandbox, audit |
-| Sakina | datasets, Wazuh, normalisation, API backend, sécurité LLM, tests d'injection |
+| **RAG et LLMOps** | RAG (choix Chroma/bge-small, corpus, index, Vector-RAG, Graph/Hybrid, MLflow, LLMOps), API, durcissement ingestion, rapport |
+| **Modèles** | benchmark Qwen/Phi, fine-tuning QLoRA, optimisation d'inférence (quantification, KV, vLLM) |
+| **Knowledge Graph** | schéma Neo4j, graphe ATT&CK/CVE/CWE, dashboard |
+| **Agents** | agents (triage, investigation, RAG, KG, risque, réponse), workflow LangGraph, sandbox, audit |
+| **Backend et sécurité** | datasets, Wazuh, normalisation, API backend, sécurité LLM, tests d'injection |

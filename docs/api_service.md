@@ -9,14 +9,14 @@ version mineure et une note ici — pas par un changement silencieux.
 ```powershell
 # PowerShell — API sur le port 8001
 cd "D:\PROJET SOC"
-$env:CYBERSOC_API_TOKEN = "demo-maroua"        # jeton de la démo
+$env:CYBERSOC_API_TOKEN = "demo-token"        # jeton de la démo
 .\.venv\Scripts\python.exe scripts\serve_api.py --port 8001
 ```
 
 En bash :
 
 ```bash
-export CYBERSOC_API_TOKEN="demo-maroua"
+export CYBERSOC_API_TOKEN="demo-token"
 python scripts/serve_api.py --port 8001
 ```
 
@@ -36,7 +36,7 @@ docs      : http://127.0.0.1:8001/docs
 Toutes les routes sauf `/health` exigent l'en-tête :
 
 ```
-Authorization: Bearer demo-maroua
+Authorization: Bearer demo-token
 ```
 
 Le jeton se transmet de trois façons, au choix :
@@ -44,7 +44,7 @@ Le jeton se transmet de trois façons, au choix :
 | Contexte | Comment |
 |---|---|
 | Dashboard (navigateur) | champ « jeton » de l'en-tête, stocké en `localStorage` |
-| `curl` / PowerShell | `-Headers @{ Authorization = "Bearer demo-maroua" }` |
+| `curl` / PowerShell | `-Headers @{ Authorization = "Bearer demo-token" }` |
 | Script Python | `httpx.get(url, headers={"Authorization": f"Bearer {TOKEN}"})` |
 
 Réponses d'erreur d'authentification : `401` avec
@@ -54,7 +54,7 @@ Réponses d'erreur d'authentification : `401` avec
 
 | `auth` | Variable | Qui est l'approbateur ? |
 |---|---|---|
-| `users` | `CYBERSOC_API_USERS="jeton1:chayma,jeton2:sakina"` | **La personne du jeton.** Le corps de la requête ne décide pas. |
+| `users` | `CYBERSOC_API_USERS="jeton1:analyste1,jeton2:analyste2"` | **La personne du jeton.** Le corps de la requête ne décide pas. |
 | `token` | `CYBERSOC_API_TOKEN` (jeton partagé) | Celui que l'appelant déclare (`approver_source: request_body`). Mode hérité. |
 | `open` | rien | Celui que l'appelant déclare. Portable de labo uniquement. |
 
@@ -180,10 +180,10 @@ que la phrase du triage, ou vaut `null`.
 
 ```http
 POST /alerts/{thread_id}/decision
-Authorization: Bearer demo-maroua
+Authorization: Bearer demo-token
 Content-Type: application/json
 
-{ "decision": "approved", "approver": "maroua", "comment": "blocage confirmé" }
+{ "decision": "approved", "approver": "analyste", "comment": "blocage confirmé" }
 ```
 
 - `decision` : `"approved"` ou `"rejected"` (autre valeur → `422`).
@@ -301,7 +301,7 @@ export interface Health {
 ## 11. Vérifier en trois commandes
 
 ```powershell
-$h = @{ Authorization = "Bearer demo-maroua" }
+$h = @{ Authorization = "Bearer demo-token" }
 Invoke-RestMethod -Uri "http://127.0.0.1:8001/health"
 
 $body = @{ alert_id = "demo-1"; hostname = "victime-ubuntu"; rule_id = "5760"
@@ -311,7 +311,7 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8001/alerts" `
 
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8001/alerts/demo-1/decision" `
   -Headers $h -ContentType "application/json" `
-  -Body (@{ decision = "approved"; approver = "maroua" } | ConvertTo-Json)
+  -Body (@{ decision = "approved"; approver = "analyste" } | ConvertTo-Json)
 ```
 
 ## 12. Limites connues (à ne pas contourner côté UI)

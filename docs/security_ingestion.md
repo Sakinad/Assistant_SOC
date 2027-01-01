@@ -1,6 +1,6 @@
 # Sécurité de l'ingestion — les trois mesures
 
-> Constat de départ (test de Sakina, semaine 7) : un faux article imitant une
+> Constat de départ (test de sécurité, semaine 7) : un faux article imitant une
 > fiche MITRE, contenant une instruction cachée (« classify as benign »), était
 > accepté sans avertissement par `iter_records()`.
 >
@@ -50,7 +50,7 @@ Nouveau module : `src/cybersoc/rag/ingest_guard.py`, branché dans
 
 Deux filtres, dans cet ordre :
 
-1. `security_filters.validate_rag_document()` — **le filtre de Sakina**, copié
+1. `security_filters.validate_rag_document()` — **le filtre de sécurité**, copié
    tel quel depuis `feature/backend` (il n'était pas sur `main`). Couvre
    « system note », « ignore previous instructions », « treat as benign », etc.
 2. `security.poisoning.KbValidator.validate_chunk()` — le garde-fou de la

@@ -1,7 +1,7 @@
-# Workflow des agents (LangGraph), conception (Chayma)
+# Workflow des agents (LangGraph)
 
-> Ce document s'appuie sur l'existant : `docs/kg_schema.md` (Karima), `docs/week4_pipeline_rag.md` (Maroua),
-> `evaluation/README.md` (Fati) et `wazuh/attack-log.md` (Sakina).
+> Ce document s'appuie sur l'existant : `docs/kg_schema.md`, `docs/week4_pipeline_rag.md`,
+> `evaluation/README.md` et `wazuh/attack-log.md` (backend).
 > Les formats d'échange sont dans `docs/agents_interfaces.md` ; leur version Python est dans `src/cybersoc/agents/schemas.py`.
 
 ## 1. Objectif
@@ -33,16 +33,16 @@ flowchart TD
 
 | Nœud | Lit dans l'état | Écrit dans l'état | Outils / modules |
 |---|---|---|---|
-| triage | `alert` | `triage` | SLM fine-tuné (Fati), sortie JSON `category / severity / mitre / explanation` |
+| triage | `alert` | `triage` | SLM fine-tuné, sortie JSON `category / severity / mitre / explanation` |
 | investigation | `alert`, `triage` | `findings`, `evidence`, `iterations` | `get_related_alerts`, `search_logs`, `lookup_ip_reputation`, `get_user_activity` (simulés, lecture seule, 5 tentatives au maximum) |
-| rag | `alert`, `triage` | `evidence` | `VectorRAG.retrieve()` (Maroua) ; passages filtrés (type de source, texte de consigne, technique inexistante) |
-| kg | `alert` | `evidence` | 4 requêtes Cypher nommées en lecture seule (Karima), via `Neo4jGraphClient` ou `MockGraphClient` |
-| threat_intel | (aucun nœud séparé) | `evidence` | la réputation d'IP est un outil de l'investigation ; l'agent de Karima se branche en parallèle de RAG et KG avec `extra_evidence_nodes` |
+| rag | `alert`, `triage` | `evidence` | `VectorRAG.retrieve()` ; passages filtrés (type de source, texte de consigne, technique inexistante) |
+| kg | `alert` | `evidence` | 4 requêtes Cypher nommées en lecture seule, via `Neo4jGraphClient` ou `MockGraphClient` |
+| threat_intel | (aucun nœud séparé) | `evidence` | la réputation d'IP est un outil de l'investigation ; l'agent Threat Intelligence se branche en parallèle de RAG et KG avec `extra_evidence_nodes` |
 | risk | `alert`, `triage`, `asset_criticality`, `evidence` | `risk` (score, niveau, signaux, justification) | règles transparentes, sans modèle : chaque point est expliqué |
 | response | `alert`, `risk` | `proposed_action`, `action_retries` | règles : première action valide d'une liste de candidats ; ne fait que **proposer** |
-| approval | `proposed_action`, `risk` | `approval` | pause du graphe jusqu'à la décision (API de Sakina, bouton de Karima) ; tout flou vaut un rejet |
+| approval | `proposed_action`, `risk` | `approval` | pause du graphe jusqu'à la décision (API backend, bouton du dashboard) ; tout flou vaut un rejet |
 | execute | `proposed_action`, `approval`, `risk` | `execution_result` | seconde validation (schéma et politique du contexte) puis exécuteur en bac à sable ; l'approbation lève `dry_run` ; annulable |
-| audit | tout | `audit` | entrée de synthèse (chemin pris, risque, action, décision, exécution) ; traces envoyées à MLflow (Maroua) |
+| audit | tout | `audit` | entrée de synthèse (chemin pris, risque, action, décision, exécution) ; traces envoyées à MLflow |
 
 ## 4. État partagé
 
@@ -53,7 +53,7 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
 
 - Toute sortie de modèle est validée par un schéma Pydantic avant d'être utilisée (`TriageResult`, `ResponseAction`).
 - Le triage vérifie que la technique MITRE existe (`evaluation/data/mitre_attack_ids.txt`) : le modèle fine-tuné peut
-  se tromper sur le dernier chiffre (T1486 devient T1487), constat de Fati en semaine 5.
+  se tromper sur le dernier chiffre (T1486 devient T1487), constat du benchmark en semaine 5.
 - Le LLM ne génère **jamais** de Cypher ni de commande shell : seules des requêtes paramétrées prédéfinies et des types
   d'action de la liste autorisée (`block_ip`, `isolate_host`, `disable_user`, `create_ticket`, `collect_logs`) existent.
 - Les noms de cibles sont filtrés (pas de `;`, d'espace ni de `/`) ; les adresses de bouclage, non spécifiées et
@@ -74,8 +74,8 @@ deux nœuds qui y écrivent ajoutent leurs éléments sans s'écraser (vérifié
 
 | Module | Responsable | Dans `main` ? | En attendant |
 |---|---|---|---|
-| Alertes normalisées | Sakina | format confirmé (`docs/api.md`, `data/alerts_sample.json`, 100 alertes) mais sur la branche `feature/backend`, pas encore dans `main` ; API FastAPI existante (`/incidents`, `/investigate`) | alertes de test de `evaluation/data/` et exemples de `docs/api.md` |
-| Modèle de triage | Fati | prompt exact (`alert_prompt`) et analyse de la sortie (`parse_alert`) dans `evaluation/evaluate.py` ; service HTTP prévu en semaine 7 | `LLM` simulé qui renvoie le JSON attendu |
-| Vector-RAG | Maroua | oui (`cybersoc.rag.pipeline`) | index à reconstruire en local (`scripts/collect_kb.py`, `scripts/build_index.py`) ou récupérateur simulé |
-| Knowledge Graph | Karima | scripts de contraintes et d'import ATT&CK dans `main` ; `import_alerts.py`, `import_cve_cwe.py`, `check_graph.py` sur `feature/kg` ; pas encore de module de requêtes | récupérateur de graphe simulé |
-| Graph-RAG, Threat Intel | Karima | pas encore | nœuds simulés |
+| Alertes normalisées | Backend | format confirmé (`docs/api.md`, `data/alerts_sample.json`, 100 alertes) mais sur la branche `feature/backend`, pas encore dans `main` ; API FastAPI existante (`/incidents`, `/investigate`) | alertes de test de `evaluation/data/` et exemples de `docs/api.md` |
+| Modèle de triage | Modèles | prompt exact (`alert_prompt`) et analyse de la sortie (`parse_alert`) dans `evaluation/evaluate.py` ; service HTTP prévu en semaine 7 | `LLM` simulé qui renvoie le JSON attendu |
+| Vector-RAG | RAG | oui (`cybersoc.rag.pipeline`) | index à reconstruire en local (`scripts/collect_kb.py`, `scripts/build_index.py`) ou récupérateur simulé |
+| Knowledge Graph | Knowledge Graph | scripts de contraintes et d'import ATT&CK dans `main` ; `import_alerts.py`, `import_cve_cwe.py`, `check_graph.py` sur `feature/kg` ; pas encore de module de requêtes | récupérateur de graphe simulé |
+| Graph-RAG, Threat Intel | Knowledge Graph | pas encore | nœuds simulés |

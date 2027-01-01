@@ -1,4 +1,4 @@
-# Semaine 1 — choix techniques du socle RAG (Maroua)
+# Semaine 1 — choix techniques du socle RAG
 
 > Périmètre : base de données vectorielle et modèle d'embeddings, plus la structure Python du socle RAG.
 > Fichiers purement additionnels : aucun document, notebook ou résultat existant n'a été modifié.
